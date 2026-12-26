@@ -3,12 +3,15 @@
 Find good talks, turn them into short bilingual videos, and prepare the publish text.
 Runs on your Mac only.
 
-    make start     # build and run: http://127.0.0.1:7788
-    make dev       # the same with live reload: http://localhost:5173
+    ./start.sh         # start the backend and the page, and open http://127.0.0.1:7788
+    ./start.sh --dev   # the same with live reload: http://localhost:5173
+
+Ctrl-C stops both. Also:
+
     make import    # copy your Creator history from LoopX, once
     make check     # format, lints, types, tests and build
 
-Port 7788 taken? Add `PORT=8000`. The first run installs what the page needs. You need Node 22 or newer, Rust through rustup (it
+Port 7788 taken? Run `PORT=8000 ./start.sh`. The first run installs what the page needs. You need Node 22 or newer, Rust through rustup (it
 installs the pinned version by itself), one AI CLI (Claude Code, Codex or Cursor), and two
 skills installed in Claude Code: `video-scout` and `inspire-video`. Settings shows whether the
 skills are there and how to add them.
