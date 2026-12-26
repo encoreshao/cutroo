@@ -1,6 +1,6 @@
 # Cutroo: design
 
-Status: waiting for approval. Date: 2026-12-26.
+Status: approved, backend built. Date: 2026-12-26.
 
 ## Intent
 

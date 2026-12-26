@@ -1,0 +1,26 @@
+[package]
+name = "cutroo"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Encore Shao <encore.shao@gmail.com>"]
+rust-version = "1.85"
+
+[dependencies]
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "json", "query"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+tower-http = { version = "0.6", features = ["fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+uuid = { version = "1", features = ["v4"] }
+libc = "0.2"
+ureq = { version = "2", features = ["json"] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.dev]
+debug = 1
