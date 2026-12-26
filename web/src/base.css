@@ -1,0 +1,110 @@
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
+  --radius-lg: 14px;
+  --card: var(--surface-container-low);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --shadow-2: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --primary: #0A84FF;
+  --on-primary: #FFFFFF;
+  --primary-container: #1B3A5E;
+  --on-primary-container: #64B1FF;
+  --surface-dim: #1C1C1E;
+  --surface: #242426;
+  --surface-container-lowest: #141416;
+  --surface-container-low: #2C2C2E;
+  --surface-container: #323234;
+  --surface-container-high: #3A3A3C;
+  --surface-container-highest: #48484A;
+  --on-surface: #F5F5F7;
+  --on-surface-variant: #AEAEB2;
+  --outline: #636366;
+  --outline-variant: #3A3A3C;
+  --success: #8CE6A1;
+  --on-success: #0B3A1B;
+  --success-container: #1F6B35;
+  --on-success-container: #D6F5DF;
+  --warning: #FFB454;
+  --on-warning: #4A2A00;
+  --warning-container: #7A4A0A;
+  --on-warning-container: #FFE6C2;
+  --error: #FF8A84;
+  --on-error: #4F0F0B;
+  --error-container: #8C2A24;
+  --on-error-container: #FFD9D6;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --card: var(--surface-container-lowest);
+    --primary: #007AFF;
+    --on-primary: #FFFFFF;
+    --primary-container: #D6E8FF;
+    --on-primary-container: #002B66;
+    --surface-dim: #FFFFFF;
+    --surface: #F5F5F7;
+    --surface-container-lowest: #FFFFFF;
+    --surface-container-low: #F2F2F7;
+    --surface-container: #EBEBF0;
+    --surface-container-high: #E5E5EA;
+    --surface-container-highest: #D8D8DE;
+    --on-surface: #1D1D1F;
+    --on-surface-variant: #6E6E73;
+    --outline: #8E8E93;
+    --outline-variant: #D1D1D6;
+    --success: #1F6B35;
+    --on-success: #D6F5DF;
+    --success-container: #D6F5DF;
+    --on-success-container: #1F6B35;
+    --warning: #7A4A0A;
+    --on-warning: #FFE6C2;
+    --warning-container: #FFE6C2;
+    --on-warning-container: #7A4A0A;
+    --error: #8C2A24;
+    --on-error: #FFD9D6;
+    --error-container: #FFD9D6;
+    --on-error-container: #8C2A24;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.06);
+    --shadow-2: 0 8px 28px rgba(0,0,0,.14), 0 0 0 .5px rgba(0,0,0,.08);
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface-dim);
+  color: var(--on-surface-variant);
+  font: 15px/1.5 var(--font);
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: light) { body { background: var(--surface); } }
+
+h1, h2, h3 { color: var(--on-surface); margin: 0; }
+h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.022em; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+.icon { width: 1em; height: 1em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.brand { display: flex; align-items: center; gap: 0.8rem; }
+.brand img { width: 44px; height: 44px; }
+.brand p { margin: 0; font-size: 0.95rem; }
+
+/* What the last action did; floats so nothing below it moves. */
+.toast { position: fixed; inset: auto auto 1.5rem 50%; margin: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; width: max-content; max-width: min(640px, calc(100vw - 2rem)); padding: 0.6rem 0.6rem 0.6rem 1rem; border: 0; border-radius: 14px; font-size: 0.875rem; box-shadow: var(--shadow-2); }
+.toast.is-ok { background: var(--success-container); color: var(--on-success-container); }
+.toast.is-error { background: var(--error-container); color: var(--on-error-container); }
+.toast button { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: inherit; cursor: pointer; }
+.notice { margin: 0; padding: 0.7rem 1rem; border-radius: 12px; font-size: 0.875rem; overflow-wrap: anywhere; background: var(--error-container); color: var(--on-error-container); }
+
+/* Settings: plain rows below the layout cards. */
+.set-stack p { margin: 0; }
+.set-skills .cr-muted { flex: 1 0 100%; }
+.set-stack { display: flex; flex-direction: column; gap: 1.5rem; }
+.set-input { width: 100%; height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 0.875rem; }
+.set-input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); }
+.set-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.set-skills li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.75rem; color: var(--on-surface); font-size: 0.875rem; }
+.set-skills code { flex: 1 0 100%; padding: 0.5rem 0.7rem; border-radius: 8px; font: 0.75rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--surface-container-high); color: var(--on-surface); overflow-wrap: anywhere; user-select: all; }
