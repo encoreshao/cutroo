@@ -49,13 +49,11 @@ ready for you to review.
 
 ### 1. Check what you need
 
-| Requirement | Notes |
-| --- | --- |
-| macOS | |
-| [Node](https://nodejs.org) 22 or newer | |
-| Rust through [rustup](https://rustup.rs) | It installs the pinned version by itself |
-| Claude Code, Codex or Cursor | Its command-line tool, signed in |
-| Claude Code skills | See the next step |
+- macOS
+- [Node](https://nodejs.org) 22 or newer
+- Rust through [rustup](https://rustup.rs), which installs the pinned version by itself
+- The command-line tool of Claude Code, Codex or Cursor, signed in
+- Claude Code to install the skills in the next step
 
 ### 2. Install the skills
 
@@ -92,15 +90,11 @@ packages and builds the server. Press Ctrl-C to stop.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    page["Page<br>React"] <-->|JSON API| server["Server<br>Rust"]
-    server -->|starts jobs| cli["Claude Code, Codex<br>or Cursor"]
-    cli -->|video-scout| results[("~/.video-scout<br>search results")]
-    cli -->|inspire-video| videos[("~/.inspire-video<br>videos")]
-    results --> server
-    videos --> server
-```
+1. The page sends what you ask for to a small Rust server on your Mac.
+2. The server starts your AI tool with the matching skill: `video-scout` to search, `inspire-video`
+   to make a video, or `inspire-showcase` to make a promo.
+3. The skill writes its results into a folder on your Mac, and its log feeds the live progress.
+4. The page shows the finished videos and their publish text. Cutroo never posts anything for you.
 
 ## Configuration
 
