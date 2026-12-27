@@ -1,6 +1,7 @@
-<img src="web/public/favicon.svg" alt="Cutroo logo" width="96" height="96">
-
-# Cutroo
+<div align="center">
+  <img src="web/public/favicon.svg" alt="Cutroo logo" width="96" height="96">
+  <h1>Cutroo</h1>
+</div>
 
 Find good talks, turn them into short bilingual videos, and prepare the publish text.
 Cutroo runs on your Mac only, as a page in your browser.
@@ -45,7 +46,6 @@ layout, an optional Slack message when a job finishes, the language, and light o
 - `server/src/creator`: jobs, agent launching, skills, videos and publish text
 - `server/src/api`: the HTTP API
 - `server/src/support`: files, processes, the Codex sandbox, Slack
-- `docs/superpowers`: design and plans
 
 ## Your data
 
