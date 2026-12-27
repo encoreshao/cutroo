@@ -389,8 +389,10 @@ pub async fn settings(State(cfg): State<Arc<Config>>, Json(b): Json<SaveSettings
     .await
 }
 
+/// `cli` may be left out when only the skills' packages are missing.
 #[derive(Deserialize)]
 pub struct InstallSkills {
+    #[serde(default)]
     cli: String,
 }
 
@@ -401,7 +403,9 @@ pub async fn install_skills(
 ) -> Answer {
     static INSTALLING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     blocking(cfg, move |cfg| {
-        if !skills::INSTALLERS.contains(&b.cli.as_str()) {
+        if !skills::missing_repos(&cfg.user_home).is_empty()
+            && !skills::INSTALLERS.contains(&b.cli.as_str())
+        {
             return Err(refuse("Skills can be installed in Claude Code or Codex"));
         }
         actions_allowed(cfg)?;

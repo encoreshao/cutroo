@@ -182,6 +182,7 @@ async fn every_tab_answers_with_nothing_installed() {
         assert_eq!(r.status, StatusCode::OK, "{tab}");
         assert!(r.json().is_object(), "{tab}");
     }
+    assert_eq!(fx.get("/api/discover").await.json()["skills_missing"], true);
     assert_eq!(fx.get("/api/nope").await.status, StatusCode::NOT_FOUND);
     // Any other address is the app itself, so a reload on a tab works.
     let r = fx.get("/videos").await;

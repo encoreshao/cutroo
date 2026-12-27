@@ -12,6 +12,7 @@
 //! either profile serves.
 
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 /// The inspire-video repository as installed: `inspire-video` and `inspire-showcase`
 /// share its `scripts/`, `video/` and `templates/`.
@@ -157,7 +158,7 @@ pub fn scout_skill(user_home: &Path) -> Option<PathBuf> {
 pub const INSTALLERS: [&str; 2] = ["claude", "codex"];
 
 /// The repositories with a skill that is not installed.
-fn missing_repos(user_home: &Path) -> Vec<&'static str> {
+pub fn missing_repos(user_home: &Path) -> Vec<&'static str> {
     let engine = engine(user_home);
     let has = |name: &str| engine.as_ref().is_some_and(|e| e.has_skill(name));
     let mut missing = Vec::new();
@@ -170,11 +171,34 @@ fn missing_repos(user_home: &Path) -> Vec<&'static str> {
     missing
 }
 
-/// Install the missing skills as plugins of `cli`, with its own command line.
+/// The plugin copy whose Python and Node packages are still to be installed. Its own
+/// script installs the Node ones last.
+pub fn unprepared(user_home: &Path) -> Option<Engine> {
+    engine(user_home).filter(|e| e.plugin && !e.root.join("video/node_modules/remotion").is_dir())
+}
+
+/// Install the missing skills as plugins of `cli`, with its own command line, and then the
+/// packages they need, which a first job would otherwise wait for.
 pub fn install(user_home: &Path, cli: &str) -> Result<(), String> {
-    let program = crate::support::cli::installed_program(cli)
-        .ok_or_else(|| format!("{cli} is not installed"))?;
-    install_with(user_home, cli, &|args| run(&program, args))
+    if !missing_repos(user_home).is_empty() {
+        let program = crate::support::cli::installed_program(cli)
+            .ok_or_else(|| format!("{cli} is not installed"))?;
+        let path = crate::support::cli::search_path();
+        install_with(user_home, cli, &|args| {
+            run(Command::new(&program).args(args).env("PATH", &path))
+        })?;
+    }
+    let Some(engine) = unprepared(user_home) else {
+        return Ok(());
+    };
+    // The same `PATH` as a job, so the packages land in the Python a job will use.
+    let path = super::spawn::launch_path(&super::spawn::user_path(), Some(user_home));
+    run(Command::new("/bin/bash")
+        .arg("scripts/prepare.sh")
+        .current_dir(&engine.root)
+        .env("INSPIRE_VIDEO_HOME", &engine.data)
+        .env("PATH", path))
+    .map_err(|e| format!("the skills are there, but not the packages they need: {e}"))
 }
 
 fn install_with(
@@ -200,15 +224,13 @@ fn install_with(
     }
 }
 
-fn run(program: &Path, args: &[&str]) -> Result<(), String> {
-    let out = std::process::Command::new(program)
-        .args(args)
-        .env("PATH", crate::support::cli::search_path())
+fn run(command: &mut Command) -> Result<(), String> {
+    let out = command
         // Git gives up instead of asking for a password or waiting on a dead connection.
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
-        .stdin(std::process::Stdio::null())
+        .stdin(Stdio::null())
         .output()
         .map_err(|e| e.to_string())?;
     if out.status.success() {
@@ -370,6 +392,32 @@ mod tests {
             &["inspire-video"],
         );
         assert_eq!(engine(home.path()).unwrap().root, claude);
+    }
+
+    #[test]
+    fn installing_also_runs_the_setup_of_a_plugin_copy_once() {
+        let home = tempfile::tempdir().unwrap();
+        install_codex_plugin(home.path(), "video-scout", &["video-scout"]);
+        let root = install_codex_plugin(
+            home.path(),
+            "inspire-video",
+            &["inspire-video", "inspire-showcase"],
+        );
+        let script = root.join("scripts/prepare.sh");
+        write(&script, "echo 'no network' >&2; exit 1");
+        assert!(install(home.path(), "")
+            .unwrap_err()
+            .ends_with("no network"));
+        write(
+            &script,
+            "mkdir -p video/node_modules/remotion && echo \"$INSPIRE_VIDEO_HOME\" > data",
+        );
+        assert_eq!(install(home.path(), ""), Ok(()));
+        assert_eq!(unprepared(home.path()), None);
+        let data = std::fs::read_to_string(root.join("data")).unwrap();
+        assert_eq!(data.trim(), data_dir(home.path()).to_str().unwrap());
+        write(&script, "exit 1");
+        assert_eq!(install(home.path(), ""), Ok(()), "not run again");
     }
 
     #[test]

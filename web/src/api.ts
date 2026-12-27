@@ -52,6 +52,7 @@ export interface Discover {
   run: (Run & { sources: Source[] }) | null;
   latest: { topic: string | null; state: JobState | null; at: string } | null;
   library_count: number;
+  skills_missing: boolean;
   running: Job[];
   layout: string;
   errors: string[];
@@ -136,6 +137,7 @@ export interface Settings {
   layouts: string[];
   layouts_supported: boolean;
   installers: string[];
+  packages_ready: boolean;
   skills: { name: string; repo: string; installed: boolean }[];
 }
 

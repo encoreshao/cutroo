@@ -108,6 +108,11 @@ input:checked + :is(.cr-check-box, .cr-switch-track) { background: var(--switch)
 input:checked + :is(.cr-check-box, .cr-switch-track)::after { transform: translateX(20px); }
 .cr-check-label { overflow-wrap: anywhere; }
 
+/* Shown until the skills are installed */
+.cr-setup { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; padding: 1rem 1.1rem 1rem 1.35rem; border-radius: 22px; background: var(--warn-tint); }
+.cr-setup .icon { color: var(--warn); font-size: 1.375rem; }
+.cr-setup p { flex: 1 1 16rem; font-weight: 500; }
+
 /* Discover: two ways to start */
 .cr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.1rem; }
 .cr-tile { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 1.5rem; border-radius: 28px; }

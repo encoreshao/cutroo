@@ -34,13 +34,13 @@ beforeEach(() => {
   token = "one";
   sent = [];
   answers = {
-    discover: { run: null, latest: null, library_count: 0, running: [], layout: "classic", errors: [], root: "~/.video-scout" },
+    discover: { run: null, latest: null, library_count: 0, skills_missing: false, running: [], layout: "classic", errors: [], root: "~/.video-scout" },
     library: { entries: [{ ...SOURCE, run: { id: "r", generated_at: "2026-01-01T00:00:00Z", mode: "topic", query: "calm" } }], errors: [] },
     videos: { videos: [VIDEO], missing: [], running: [], errors: [], root: "~/x" },
     jobs: { jobs: [], total: 0, stats: [] },
     settings: {
       cli: "claude", clis: ["claude", "codex", "cursor"], slack: false, layout: "classic", layouts: ["classic", "cinema"],
-      layouts_supported: true, installers: ["claude", "codex"], skills: [{ name: "video-scout", repo: "video-scout", installed: false }],
+      layouts_supported: true, installers: ["claude", "codex"], packages_ready: false, skills: [{ name: "video-scout", repo: "video-scout", installed: false }],
     },
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
@@ -184,11 +184,21 @@ it("narrows the videos to those that wait for a review", async () => {
 });
 
 it("installs the missing skills with one click", async () => {
-  open("/jobs");
-  await userEvent.click(await button("Settings"));
+  answers.discover = { ...(answers.discover as object), skills_missing: true };
+  open("/discover");
+  await userEvent.click(await button("Install the skills"));
   await button("Install in Claude Code");
   await userEvent.click(await button("Install in Codex"));
   await waitFor(() => expect(sent[0]).toMatchObject({ path: "skills/install", body: { cli: "codex" } }));
+});
+
+it("finishes the setup of skills that lack their packages", async () => {
+  answers.settings = { ...(answers.settings as object), skills: [{ name: "video-scout", repo: "video-scout", installed: true }] };
+  open("/jobs");
+  expect(screen.queryByRole("button", { name: "Install the skills" })).toBeNull();
+  await userEvent.click(await button("Settings"));
+  await userEvent.click(await button("Finish setup"));
+  await waitFor(() => expect(sent[0]).toMatchObject({ path: "skills/install", body: {} }));
 });
 
 it("saves settings and switches the language", async () => {

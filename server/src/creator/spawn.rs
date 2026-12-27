@@ -44,10 +44,8 @@ type SpawnFull<'a> = dyn Fn(&[String], &Path, &Path) -> Result<i64, String> + 'a
 /// `cutroo-exit=<status>` line. Returns the wrapper's pid.
 #[cfg(unix)]
 pub fn spawn_agent(argv: &[String], cwd: &Path, log: &Path) -> Result<i64, String> {
-    let current = std::env::var("PATH").unwrap_or_default();
-    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    spawn_agent_in(argv, cwd, log, &job_path(&shell, &current), home.as_deref())
+    spawn_agent_in(argv, cwd, log, &user_path(), home.as_deref())
 }
 
 /// How long (milliseconds) the agent's shell may run one command: half an hour.
@@ -60,7 +58,14 @@ fn job_path(shell: &str, current: &str) -> String {
     crate::support::path::login_shell_path(shell, current)
 }
 
-fn launch_path(path: &str, home: Option<&Path>) -> String {
+/// [`job_path`] for this user and server.
+pub(super) fn user_path() -> String {
+    let current = std::env::var("PATH").unwrap_or_default();
+    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
+    job_path(&shell, &current)
+}
+
+pub(super) fn launch_path(path: &str, home: Option<&Path>) -> String {
     crate::support::path::with_installer_dirs(path, home)
 }
 
@@ -198,8 +203,8 @@ fn common_denied(f: &Fence<'_>) -> Vec<String> {
     for p in ["CLAUDE.md", "CLAUDE.local.md", ".mcp.json"] {
         t.push(format!("Edit(/{}/{p})", f.cwd.display()));
     }
-    // Readable (a skill may live under ~/.claude), never writable.
-    for p in [".claude/**", "Library/**"] {
+    // Readable (a skill may live under ~/.claude or ~/.codex), never writable.
+    for p in [".claude/**", ".codex/**", "Library/**"] {
         t.push(format!("Edit(/{h}/{p})"));
     }
     t
@@ -1011,6 +1016,7 @@ mod tests {
         must.push(format!("Edit(/{cwd}/.claude/**)"));
         must.push(format!("Read(/{APP_HOME}/**)"));
         must.push(format!("Edit(/{HOME}/.claude/**)"));
+        must.push(format!("Edit(/{HOME}/.codex/**)"));
         assert_has(&deny, &must);
         // A skill may be read from ~/.claude (a link, a clone or a plugin copy).
         for tree in [

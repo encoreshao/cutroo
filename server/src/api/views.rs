@@ -157,6 +157,7 @@ pub async fn discover(State(cfg): State<Arc<Config>>) -> Answer {
             "run": run,
             "latest": latest,
             "library_count": library_entries(&runs).len(),
+            "skills_missing": !skills::missing_repos(&cfg.user_home).is_empty(),
             "running": running(cfg, &all, |k| k == JobKind::Scout),
             "layout": current_layout(cfg),
             "errors": errors,
@@ -467,6 +468,7 @@ pub async fn settings(State(cfg): State<Arc<Config>>) -> Answer {
             "platforms": PLATFORMS.map(|(key, _, _)| key),
             "default_platforms": default_platforms(),
             "installers": installers,
+            "packages_ready": skills::unprepared(&cfg.user_home).is_none(),
             "skills": [
                 {"name": "video-scout", "repo": "video-scout", "installed": skills::scout_skill(&cfg.user_home).is_some()},
                 {"name": "inspire-video", "repo": "inspire-video", "installed": has("inspire-video")},

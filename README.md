@@ -68,12 +68,13 @@ packages and builds the server. Press Ctrl-C to stop.
 
 ### 3. Install the skills
 
-The skills do the searching and the video making. Open **Settings**, and under **Skills** press
+The skills do the searching and the video making. On **Discover**, press **Install the skills**, then
 **Install in Claude Code** or **Install in Codex**. Either one is enough: every AI tool can use them.
+This also installs the Python and Node packages they need, so it can take a few minutes.
 
 - [video-scout](https://github.com/encoreshao/video-scout) finds talks.
 - [inspire-video](https://github.com/encoreshao/inspire-video) makes the videos, and includes
-  `inspire-showcase` for the Showcase tab. The first job also installs its Python and Node packages.
+  `inspire-showcase` for the Showcase tab.
 
 <details>
 <summary>Install them from a terminal instead</summary>
@@ -91,6 +92,8 @@ codex plugin add video-scout@video-scout
 codex plugin marketplace add encoreshao/inspire-video
 codex plugin add inspire-video@inspire-video
 ```
+
+The first video job then installs the packages.
 
 </details>
 

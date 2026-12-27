@@ -49,31 +49,51 @@ export function SettingsSheet(props: Props) {
   );
 }
 
-function InstallSkills({ installers }: { installers: string[] }) {
+const needsSetup = (s: Settings) => s.skills.some((k) => !k.installed) || !s.packages_ready;
+
+function Skills({ data }: { data: Settings }) {
   const t = useT();
   const { act, busy } = useAct();
-  if (!installers.length) return <Muted>{t("Install Claude Code or Codex first, then open Settings again.")}</Muted>;
+  const missing = data.skills.some((s) => !s.installed);
+  const install = (cli?: string) => act("POST", "skills/install", { cli });
+  const hint = busy
+    ? t("Installing the skills and what they need. This can take a few minutes.")
+    : !missing
+      ? t("The skills still need their Python and Node packages.")
+      : data.installers.length
+        ? t("Either one is enough: every AI tool can use them.")
+        : t("Install Claude Code or Codex first, then open Settings again.");
   return (
-    <>
-      <div className="cr-actions">
-        {installers.map((cli) => (
-          <button
-            key={cli}
-            type="button"
-            className="cr-btn cr-btn-soft"
-            disabled={busy}
-            onClick={() => act("POST", "skills/install", { cli })}
-          >
-            {t("Install in {name}", { name: CLI_NAMES[cli] ?? cli })}
-          </button>
+    <Field label={t("Skills")}>
+      <ul className="set-skills">
+        {data.skills.map((s) => (
+          <li key={s.name}>
+            {s.name}
+            {s.installed ? <Pill tone="ok">{t("Installed")}</Pill> : <Pill tone="warn">{t("Not installed")}</Pill>}
+          </li>
         ))}
-      </div>
-      <Muted>
-        <span role="status">
-          {busy ? t("Installing the skills. This can take a minute.") : t("Either one is enough: every AI tool can use them.")}
-        </span>
-      </Muted>
-    </>
+      </ul>
+      {needsSetup(data) && (
+        <>
+          <div className="cr-actions">
+            {missing ? (
+              data.installers.map((cli) => (
+                <button key={cli} type="button" className="cr-btn cr-btn-soft" disabled={busy} onClick={() => install(cli)}>
+                  {t("Install in {name}", { name: CLI_NAMES[cli] ?? cli })}
+                </button>
+              ))
+            ) : (
+              <button type="button" className="cr-btn cr-btn-soft" disabled={busy} onClick={() => install()}>
+                {t("Finish setup")}
+              </button>
+            )}
+          </div>
+          <Muted>
+            <span role="status">{hint}</span>
+          </Muted>
+        </>
+      )}
+    </Field>
   );
 }
 
@@ -87,6 +107,8 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
   const [slackOff, setSlackOff] = useState(false);
   const [newLang, setNewLang] = useState(lang);
   const [theme, setTheme] = useState(savedTheme);
+  // Decided once, so the list does not jump away when an install ends.
+  const [skillsFirst] = useState(needsSetup(data));
   const save = async () => {
     const slack = hook.trim() ? { slack_webhook: hook } : slackOff ? { slack_webhook: "" } : {};
     // An older skill has one layout: do not replace the choice made for a newer one.
@@ -106,11 +128,12 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
       }}
     >
       <div className="cr-settings-body set-stack">
+        {skillsFirst && <Skills data={data} />}
         <Field label={t("Video layout")}>
           <Muted>
             {t("The frame every new generated video is rendered in, with a matching cover. Showcase videos use their promo template instead.")}
           </Muted>
-          {!data.layouts_supported && (
+          {!data.layouts_supported && data.skills.some((s) => s.name === "inspire-video" && s.installed) && (
             <p className="cr-settings-note">
               <Icon name="warning" />{" "}
               {t("The installed inspire-video skill has only the Classic layout. Update it to pick another.")}
@@ -188,17 +211,7 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
             ))}
           </select>
         </Field>
-        <Field label={t("Skills")}>
-          <ul className="set-skills">
-            {data.skills.map((s) => (
-              <li key={s.name}>
-                {s.name}
-                {s.installed ? <Pill tone="ok">{t("Installed")}</Pill> : <Pill tone="warn">{t("Not installed")}</Pill>}
-              </li>
-            ))}
-          </ul>
-          {data.skills.some((s) => !s.installed) && <InstallSkills installers={data.installers} />}
-        </Field>
+        {!skillsFirst && <Skills data={data} />}
       </div>
       <footer className="cr-settings-foot">
         <button type="button" className="cr-btn cr-btn-plain" onClick={onClose}>

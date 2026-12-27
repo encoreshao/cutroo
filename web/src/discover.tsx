@@ -216,9 +216,19 @@ function FromLink({ layout }: { layout: string }) {
 
 export function DiscoverTab({ data }: { data: Discover }) {
   const t = useT();
+  const { openSettings } = useShell();
   const { run } = data;
   return (
     <>
+      {data.skills_missing && (
+        <section className="cr-setup" aria-label={t("Finish setup")}>
+          <Icon name="warning" />
+          <p>{t("Cutroo needs a few skills before it can find or make videos.")}</p>
+          <button type="button" className="cr-btn cr-btn-primary" onClick={openSettings}>
+            {t("Install the skills")}
+          </button>
+        </section>
+      )}
       <div className="cr-tiles">
         <FromLink layout={data.layout} />
         <FindVideos latest={data.latest} />
