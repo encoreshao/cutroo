@@ -248,47 +248,51 @@ export function DiscoverTab({ data }: { data: Discover }) {
       </ol>
     );
   return (
-    <>
-      <div className="cr-surface cr-composer">
-        <div className="cr-segmented" role="group" aria-label={t("Start from")}>
-          <button type="button" className="cr-segment" aria-pressed={!fromLink} onClick={() => setFromLink(false)}>
-            {t("A topic")}
-          </button>
-          <button type="button" className="cr-segment" aria-pressed={fromLink} onClick={() => setFromLink(true)}>
-            {t("A link")}
-          </button>
+    <div className="cr-split">
+      <div className="cr-side">
+        <div className="cr-surface cr-composer">
+          <div className="cr-segmented" role="group" aria-label={t("Start from")}>
+            <button type="button" className="cr-segment" aria-pressed={!fromLink} onClick={() => setFromLink(false)}>
+              {t("A topic")}
+            </button>
+            <button type="button" className="cr-segment" aria-pressed={fromLink} onClick={() => setFromLink(true)}>
+              {t("A link")}
+            </button>
+          </div>
+          <div hidden={fromLink}>
+            <FindVideos latest={data.latest} />
+          </div>
+          <div hidden={!fromLink}>
+            <FromLink layout={data.layout} />
+          </div>
         </div>
-        <div hidden={fromLink}>
-          <FindVideos latest={data.latest} />
-        </div>
-        <div hidden={!fromLink}>
-          <FromLink layout={data.layout} />
-        </div>
+        <RunningJobs title={t("Running jobs")} jobs={data.running} />
+        <Errors errors={data.errors} />
       </div>
-      <RunningJobs title={t("Running jobs")} jobs={data.running} />
-      <Errors errors={data.errors} />
-      {run ? (
-        <Section
-          title={run.query ? t("Search: {query}", { query: run.query }) : t("Topic-free discovery")}
-          aside={<span className="cr-meta">{joined([when(run.generated_at), run.mode])}</span>}
-        >
-          {!sources.length && <Empty>{t("This run found no videos.")}</Empty>}
-          {list(sources.slice(0, lead), "cr-list cr-lead")}
-          {list(sources.slice(lead), "cr-list")}
-          <p className="cr-muted">
-            <Go to="/library">{t("All discovered videos ({count})", { count: data.library_count })}</Go>
-          </p>
-        </Section>
-      ) : (
-        <Section title={t("Scout runs")}>
-          <Empty>
-            {t(
-              "No video-scout catalogs yet. Find videos above, or run the video-scout skill in Claude Code; catalogs in {path} show up here.",
-              { path: data.root },
-            )}
-          </Empty>
-        </Section>
-      )}
-    </>
+      <div className="cr-main">
+        {run ? (
+          <Section
+            title={run.query ? t("Search: {query}", { query: run.query }) : t("Topic-free discovery")}
+            aside={<span className="cr-meta">{joined([when(run.generated_at), run.mode])}</span>}
+          >
+            {!sources.length && <Empty>{t("This run found no videos.")}</Empty>}
+            {list(sources.slice(0, lead), "cr-list cr-lead")}
+            {list(sources.slice(lead), "cr-list cr-results")}
+            <p className="cr-muted">
+              <Go to="/library">{t("All discovered videos ({count})", { count: data.library_count })}</Go>
+            </p>
+          </Section>
+        ) : (
+          <Section title={t("Scout runs")}>
+            <Empty>
+              {t(
+                "No video-scout catalogs yet. Find videos above, or run the video-scout skill in Claude Code; catalogs in {path} show up here.",
+                { path: data.root },
+              )}
+            </Empty>
+          </Section>
+        )}
+      </div>
+    </div>
   );
 }

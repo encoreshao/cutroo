@@ -146,7 +146,7 @@ export function LibraryTab({ data }: { data: Library }) {
         </div>
       </div>
       {shown.length ? (
-        <ul className="cr-list">
+        <ul className="cr-list cr-lib-list">
           <li className="cr-lib-switch-row">
             <label className="cr-switch cr-switch-row">
               <span>{t("I own these videos or have permission to reuse them")}</span>

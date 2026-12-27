@@ -34,7 +34,7 @@ function Templates(props: { list: Template[]; picked: string; onPick: (id: strin
   const text = useTemplateText();
   const [sample, setSample] = useState<Template | null>(null);
   return (
-    <div className="cr-field">
+    <div className="cr-field cr-tpl-field">
       <span className="cr-label">{t("Promo template")}</span>
       <div className="cr-templates" role="radiogroup" aria-label={t("Promo template")}>
         {props.list.map((tpl) => (
