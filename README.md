@@ -1,3 +1,5 @@
+<img src="web/public/favicon.svg" alt="Cutroo logo" width="96" height="96">
+
 # Cutroo
 
 Find good talks, turn them into short bilingual videos, and prepare the publish text.
