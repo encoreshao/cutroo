@@ -1,11 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type MissingVideo, mediaUrl, type PublishCopy, type Video, type Videos, videoPath } from "./api";
 import { matches, when } from "./format";
-import { useAct, useShell } from "./hooks";
+import { useAct, useData, useShell } from "./hooks";
 import { msg, useT } from "./i18n";
 import { LogButton, RunningJobs } from "./jobs";
 import {
-  ConfirmButton, CopyButton, Dialog, Empty, Errors, Icon, IconButton, Muted, Pill, PLATFORMS, StopButton, type Tone,
+  ConfirmButton, CopyButton, Empty, Errors, Icon, IconButton, Muted, Pill, PLATFORMS, Section, StopButton, type Tone,
 } from "./ui";
 
 const STATUS: Record<Video["status"], [Tone, string]> = {
@@ -60,46 +60,45 @@ export async function wholeFile(url: string): Promise<Blob> {
   return new Blob(parts, { type: "video/mp4" });
 }
 
-function Poster({ v }: { v: Video }) {
+const Cover = ({ v }: { v: Video }) => (
+  <span className="cr-cover">
+    {v.cover ? <img src={mediaUrl(v.slug, v.cover)} alt="" loading="lazy" decoding="async" /> : <Icon name="video" />}
+  </span>
+);
+
+const pageOf = (v: Video) => `/videos/${encodeURIComponent(v.slug)}`;
+
+/** The newest videos on one sideways row, for Discover. */
+export function RecentVideos() {
   const t = useT();
   const { go } = useShell();
+  const { data } = useData<Videos>("videos", (d) => d.running.length > 0);
+  if (!data?.videos.length) return null;
+  return (
+    <Section title={t("Recent videos")}>
+      <ul className="cr-strip">
+        {data.videos.slice(0, 12).map((v) => (
+          <li key={v.slug}>
+            <button type="button" className="cr-poster" title={v.title} aria-label={t("Open {title}", { title: v.title })} onClick={() => go(pageOf(v))}>
+              <Cover v={v} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Poster({ v, onOpen }: { v: Video; onOpen: () => void }) {
+  const t = useT();
   const { act } = useAct();
   return (
-    <li className={v.published ? "is-published" : undefined}>
-      <button
-        type="button"
-        className="cr-poster"
-        aria-haspopup="dialog"
-        aria-label={t("Open {title}", { title: v.title })}
-        onClick={() => go(`/videos/${encodeURIComponent(v.slug)}`)}
-      >
-        <span className="cr-poster-media">
-          {v.cover ? (
-            <img src={mediaUrl(v.slug, v.cover)} alt="" loading="lazy" decoding="async" />
-          ) : (
-            <span className="cr-poster-blank">
-              <Icon name="video" />
-              <small>{t("No cover")}</small>
-            </span>
-          )}
-          {v.video && (
-            <span className="cr-play">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 5.5v13l11-6.5z" />
-              </svg>
-            </span>
-          )}
-          {v.published && (
-            <span className="cr-poster-check">
-              <Icon name="check_circle" />
-            </span>
-          )}
-          <span className="cr-poster-status">
-            <Status v={v} />
-            <span className="cr-poster-title">{v.title}</span>
-          </span>
-        </span>
+    <li>
+      <button type="button" className="cr-poster" aria-label={t("Open {title}", { title: v.title })} onClick={onOpen}>
+        <Cover v={v} />
+        <span className="cr-poster-title">{v.title}</span>
       </button>
+      <Status v={v} />
       <div className="cr-poster-tools">
         <IconButton
           icon="check_circle"
@@ -119,26 +118,61 @@ function Poster({ v }: { v: Video }) {
   );
 }
 
+function ApproveButton({ v }: { v: Video }) {
+  const t = useT();
+  const { act, busy } = useAct();
+  return (
+    <button
+      type="button"
+      className={`cr-btn ${v.approved ? "" : "cr-btn-primary"}`}
+      disabled={busy}
+      onClick={() => act("POST", `${videoPath(v.slug)}/approve`, { on: !v.approved })}
+    >
+      <Icon name={v.approved ? "close" : "check_circle"} /> {v.approved ? t("Remove approval") : t("Approve")}
+    </button>
+  );
+}
+
+/** Light in the colors of the cover, behind what is about that video. */
+const Glow = ({ v }: { v: Video }) => (
+  <div className="cr-glow" aria-hidden="true">
+    {v.cover && <img src={mediaUrl(v.slug, v.cover)} alt="" />}
+  </div>
+);
+
+/** The newest video that waits for a review. */
+function Featured({ v, onOpen }: { v: Video; onOpen: () => void }) {
+  const t = useT();
+  return (
+    <section className="cr-featured" aria-label={t("Ready for review")}>
+      <Glow v={v} />
+      <Cover v={v} />
+      <div>
+        <Status v={v} />
+        <h2>{v.title}</h2>
+        <div className="cr-meta">{when(v.created_at)}</div>
+        <div className="cr-actions">
+          <button type="button" className="cr-btn cr-btn-primary" onClick={onOpen}>
+            {t("Review")}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Missing({ v }: { v: MissingVideo }) {
   const t = useT();
   const { act } = useAct();
   return (
-    <li className={`is-missing ${v.published ? "is-published" : ""}`}>
-      <div className="cr-poster-static">
-        <span className="cr-poster-media">
-          <span className="cr-poster-blank">
-            <Icon name="video" />
-            <small>{t("Files removed")}</small>
-          </span>
-          <span className="cr-poster-status">
-            {v.published ? <Pill tone="ok">{t("Published")}</Pill> : <Pill tone="neutral">{t("Files removed")}</Pill>}
-            <span className="cr-poster-title">{v.title}</span>
-          </span>
-        </span>
-      </div>
-      <div className="cr-poster-tools">
-        <ConfirmButton icon="delete" small label={t("Remove record")} onConfirm={() => act("DELETE", videoPath(v.slug))} />
-      </div>
+    <li>
+      <span className="cr-cover is-missing">
+        <Icon name="video" />
+        <small>{t("Files removed")}</small>
+      </span>
+      <span className="cr-poster-title">{v.title}</span>
+      {v.published && <Pill tone="ok">{t("Published")}</Pill>}
+      <ConfirmButton icon="delete" small label={t("Remove record")} onConfirm={() => act("DELETE", videoPath(v.slug))} />
     </li>
   );
 }
@@ -285,127 +319,151 @@ function MoreMenu({ v, onDeleted }: { v: Video; onDeleted: () => void }) {
   );
 }
 
-function VideoDialog({ v, onClose }: { v: Video; onClose: () => void }) {
+/** One video over the whole page: the player, what to do with it, and its publish text. */
+function VideoPage({ v, onClose }: { v: Video; onClose: () => void }) {
   const t = useT();
-  const { act, busy } = useAct();
   const [open, setOpen] = useState(v.copies[0]?.platform ?? "");
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    // A sheet over the page takes Escape for itself.
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("dialog[open]") && onClose();
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [onClose]);
   return (
-    <Dialog className="cr-dialog" label={v.title} onClose={onClose}>
-      <div className="cr-dialog-inner">
-        <header className="cr-dialog-head">
-          <div className="cr-dialog-titles">
-            <h2>{v.title}</h2>
-            <div className="cr-badges">
-              <Status v={v} />
-              <span className="cr-meta">{when(v.created_at)}</span>
-            </div>
-          </div>
-          <IconButton icon="close" label={t("Close")} onClick={onClose} />
-        </header>
-        <div className="cr-dialog-body">
-          <div className="cr-player">
-            {v.video ? (
-              <video
-                controls
-                playsInline
-                preload="metadata"
-                src={mediaUrl(v.slug, v.video)}
-                poster={v.cover ? mediaUrl(v.slug, v.cover) : undefined}
-              />
-            ) : (
-              <div className="cr-player-empty">{t("No video file")}</div>
-            )}
-          </div>
-          <div className="cr-details">
-            <div className="cr-toolbar">
-              <div className="cr-actions">
-                {(v.approved || (!v.running_job && v.video)) && (
-                  <button
-                    type="button"
-                    className={`cr-btn ${v.approved ? "cr-btn-plain" : "cr-btn-primary"}`}
-                    disabled={busy}
-                    onClick={() => act("POST", `${videoPath(v.slug)}/approve`, { on: !v.approved })}
-                  >
-                    <Icon name={v.approved ? "close" : "check_circle"} /> {v.approved ? t("Remove approval") : t("Approve")}
-                  </button>
-                )}
-                {v.video && canShare() && (
-                  <button type="button" className="cr-btn cr-btn-plain" onClick={() => share(v.title, mediaUrl(v.slug, v.video!))}>
-                    <Icon name="send" /> {t("Share")}
-                  </button>
-                )}
-                {v.running_job && <StopButton jobId={v.running_job} />}
-              </div>
-              <MoreMenu v={v} onDeleted={onClose} />
-            </div>
-            <div className="cr-publish">
-              <div className="cr-label">{t("Publish")}</div>
-              {v.copies.map((c) => (
-                <PlatformGroup
-                  key={c.platform}
-                  slug={v.slug}
-                  copy={c}
-                  open={open === c.platform}
-                  onToggle={() => setOpen(open === c.platform ? "" : c.platform)}
-                />
-              ))}
-              {!v.copies.length && (
-                <Muted>
-                  {t("No publish text yet. When a title, caption and hashtags are written for this video, they show up here.")}
-                </Muted>
-              )}
-            </div>
-          </div>
-        </div>
+    <article className="cr-video" aria-label={v.title}>
+      <Glow v={v} />
+      <button type="button" className="cr-btn cr-back" onClick={onClose}>
+        <span className="cr-chevron" aria-hidden="true" /> {t("Videos")}
+      </button>
+      <div className="cr-player">
+        {v.video ? (
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            src={mediaUrl(v.slug, v.video)}
+            poster={v.cover ? mediaUrl(v.slug, v.cover) : undefined}
+          />
+        ) : (
+          <div className="cr-player-empty">{t("No video file")}</div>
+        )}
       </div>
-    </Dialog>
+      <div className="cr-details">
+        <div className="cr-badges">
+          <Status v={v} />
+          <span className="cr-meta">{when(v.created_at)}</span>
+        </div>
+        <h2 ref={title} tabIndex={-1}>
+          {v.title}
+        </h2>
+        <div className="cr-actions">
+          {(v.approved || (!v.running_job && v.video)) && <ApproveButton v={v} />}
+          {v.video && canShare() && (
+            <button type="button" className="cr-btn" onClick={() => share(v.title, mediaUrl(v.slug, v.video!))}>
+              <Icon name="send" /> {t("Share")}
+            </button>
+          )}
+          {v.running_job && <StopButton jobId={v.running_job} />}
+          <MoreMenu v={v} onDeleted={onClose} />
+        </div>
+        <h3>{t("Publish")}</h3>
+        {v.copies.map((c) => (
+          <PlatformGroup
+            key={c.platform}
+            slug={v.slug}
+            copy={c}
+            open={open === c.platform}
+            onToggle={() => setOpen(open === c.platform ? "" : c.platform)}
+          />
+        ))}
+        {!v.copies.length && (
+          <Muted>
+            {t("No publish text yet. When a title, caption and hashtags are written for this video, they show up here.")}
+          </Muted>
+        )}
+      </div>
+    </article>
   );
 }
+
+const SHOW = { all: msg("All"), review: msg("To review"), published: msg("Published") };
 
 export function VideosTab({ data, slug }: { data: Videos; slug: string | null }) {
   const t = useT();
   const { go } = useShell();
   const [query, setQuery] = useState("");
-  const videos = data.videos.filter((v) => matches(query, v.title, v.source_url));
-  const missing = data.missing.filter((v) => matches(query, v.title, v.source_url));
+  const [show, setShow] = useState<keyof typeof SHOW>("all");
   const current = data.videos.find((v) => v.slug === slug);
-  const search = (
-    <label className="cr-search-field cr-video-search">
-      <Icon name="search" />
-      <input
-        type="search"
-        autoComplete="off"
-        spellCheck={false}
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t("Search by name or link")}
-        aria-label={t("Search videos by name or source link")}
-      />
-    </label>
+  const left = useRef<{ y: number; at: Element | null }>({ y: 0, at: null });
+  const open = (v: Video) => {
+    left.current = { y: window.scrollY, at: document.activeElement };
+    go(pageOf(v));
+  };
+  const close = useCallback(() => go("/videos"), [go]);
+  // The list stays behind an open video, so going back finds the same place in it.
+  const opened = !!current;
+  useLayoutEffect(() => {
+    window.scrollTo(0, opened ? 0 : left.current.y);
+    if (!opened && left.current.at instanceof HTMLElement) left.current.at.focus({ preventScroll: true });
+  }, [opened]);
+
+  const videos = data.videos.filter(
+    (v) =>
+      matches(query, v.title, v.source_url) &&
+      (show === "all" || (show === "review" ? v.status === "ready" : v.published)),
   );
+  const missing = data.missing.filter(
+    (v) => matches(query, v.title, v.source_url) && (show === "all" || (show === "published" && v.published)),
+  );
+  const featured = show === "all" && !query.trim() && data.videos.find((v) => v.status === "ready" && v.cover);
   const any = data.videos.length + data.missing.length > 0;
   return (
     <>
-      <RunningJobs title={t("Generating")} jobs={data.running} />
-      <Errors errors={data.errors} />
-      <section className="cr-section" aria-label={t("Videos")}>
-        {any && search}
+      {current && <VideoPage key={current.slug} v={current} onClose={close} />}
+      <div className="cr" hidden={opened}>
+        {any && (
+          <div className="cr-toolbar-row">
+            <div className="cr-segmented" role="group" aria-label={t("Status")}>
+              {Object.entries(SHOW).map(([key, label]) => (
+                <button key={key} type="button" className="cr-segment" aria-pressed={show === key} onClick={() => setShow(key as keyof typeof SHOW)}>
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+            <label className="cr-search-field cr-video-search">
+              <Icon name="search" />
+              <input
+                type="search"
+                autoComplete="off"
+                spellCheck={false}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("Search by name or link")}
+                aria-label={t("Search videos by name or source link")}
+              />
+            </label>
+          </div>
+        )}
+        {featured && <Featured v={featured} onOpen={() => open(featured)} />}
+        <RunningJobs title={t("Generating")} jobs={data.running} />
+        <Errors errors={data.errors} />
         {!any && (
           <Empty>
             {t("No videos yet. Generate one from a source under Discover; finished videos in {path} show up here.", { path: data.root })}
           </Empty>
         )}
-        {any && !videos.length && !missing.length && <Muted>{t("No videos match your search.")}</Muted>}
+        {any && !videos.length && !missing.length && <Empty>{t("No videos match these filters.")}</Empty>}
         <ul className="cr-grid">
           {videos.map((v) => (
-            <Poster key={v.slug} v={v} />
+            <Poster key={v.slug} v={v} onOpen={() => open(v)} />
           ))}
           {missing.map((v) => (
             <Missing key={v.slug} v={v} />
           ))}
         </ul>
-      </section>
-      {current && <VideoDialog key={current.slug} v={current} onClose={() => go("/videos")} />}
+      </div>
     </>
   );
 }

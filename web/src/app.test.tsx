@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { savedTheme } from "./theme";
 
 const RUNNING = {
   id: "20260101-000000-1", kind: "generate", key: "https://youtu.be/abc", state: "running",
@@ -66,8 +67,7 @@ const button = (name: string | RegExp) => screen.findByRole("button", { name });
 
 it("generates from a link only once the rights are confirmed", async () => {
   open("/discover");
-  await userEvent.click(await button("A link"));
-  const section = (await screen.findByRole("heading", { name: "Generate from a link" })).closest("section")!;
+  const section = (await screen.findByRole("heading", { name: "Turn a link into a short" })).closest("section")!;
   const go = within(section).getByRole("button", { name: "Generate" });
   await userEvent.type(within(section).getByLabelText("Video link"), "https://youtu.be/abc");
   expect(go).toHaveProperty("disabled", true);
@@ -163,10 +163,24 @@ it("opens a video, switches platform and closes back to the list", async () => {
   await waitFor(() => expect(sent[0]).toMatchObject({ path: "videos/road-trip/published", body: { platform: "douyin", on: true } }));
   await userEvent.click(await button("Approve"));
   await waitFor(() => expect(sent[1]).toMatchObject({ path: "videos/road-trip/approve", body: { on: true } }));
-  const dialog = screen.getByRole("dialog");
-  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await userEvent.click(within(screen.getByRole("article")).getByRole("button", { name: "Videos" }));
   expect(location.pathname).toBe("/videos");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(document.activeElement).toBe(await button("Open Road trip"));
+});
+
+it("narrows the videos to those that wait for a review", async () => {
+  answers.videos = {
+    ...(answers.videos as object),
+    videos: [VIDEO, { ...VIDEO, slug: "out", title: "Already out", published: true, status: "published" }],
+  };
+  open("/videos");
+  await button("Open Already out");
+  await userEvent.click(await button("To review"));
+  expect(screen.queryByRole("button", { name: "Open Already out" })).toBeNull();
+  await button("Open Road trip");
+  await userEvent.click(await button("Published"));
+  expect(screen.queryByRole("button", { name: "Open Road trip" })).toBeNull();
 });
 
 it("saves settings and switches the language", async () => {
@@ -176,9 +190,13 @@ it("saves settings and switches the language", async () => {
   await userEvent.selectOptions(screen.getByLabelText("AI tool"), "cursor");
   await screen.findByText(/^Cursor makes videos only/);
   await userEvent.selectOptions(screen.getByLabelText("Language"), "zh");
+  await userEvent.selectOptions(screen.getByLabelText("Appearance"), "dark");
+  expect(document.documentElement.dataset.theme).toBeUndefined();
   await userEvent.click(await button("Save"));
   await waitFor(() => expect(sent[0]).toMatchObject({ path: "settings", body: { cli: "cursor", layout: "cinema" } }));
   expect(sent[0]!.body).not.toHaveProperty("slack_webhook");
   await screen.findByText("设置已保存");
   expect(localStorage.getItem("cutroo.lang")).toBe("zh");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(savedTheme()).toBe("dark");
 });

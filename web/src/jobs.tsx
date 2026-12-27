@@ -129,7 +129,7 @@ export function JobRow({ job }: { job: Job }) {
   );
 }
 
-/** The running job above the tab bar, on every tab: a filmstrip with one frame per stage. */
+/** The running job beside the tabs, wherever you are: one frame of film per stage. */
 export function NowCutting() {
   const t = useT();
   const { openLog, go } = useShell();
@@ -184,39 +184,35 @@ export function JobsTab({ data }: { data: Jobs }) {
     <ConfirmButton icon="delete" small label={t("Clear finished")} onConfirm={() => act("DELETE", "jobs")} />
   );
   return (
-    <div className="cr-split">
-      <div className="cr-side">
-        <Muted>{t("Every Find videos and Generate run, newest first. Deleting a record also removes its log.")}</Muted>
-        <div className="cr-stats">
-          {data.stats.map((s) => (
-            <div key={s.kind} className="cr-stat">
-              <div className="cr-stat-label">{t(STATS[s.kind])}</div>
-              <div className="cr-stat-value">{s.average_secs === null ? "—" : duration(s.average_secs)}</div>
-              <div className="cr-stat-caption">{t("Average time")}</div>
-              <div className="cr-stat-note">
-                {joined([
-                  s.runs === 1 ? t("{count} run", { count: 1 }) : t("{count} runs", { count: s.runs }),
-                  s.successful === 0
-                    ? t("No successful runs yet")
-                    : s.successful === 1
-                      ? t("{count} successful run", { count: 1 })
-                      : t("{count} successful runs", { count: s.successful }),
-                  s.cost_usd > 0 && t("{cost} total", { cost: cost(s.cost_usd) }),
-                ])}
-              </div>
+    <>
+      <Muted>{t("Every Find videos and Generate run, newest first. Deleting a record also removes its log.")}</Muted>
+      <div className="cr-stats">
+        {data.stats.map((s) => (
+          <div key={s.kind} className="cr-stat">
+            <div className="cr-stat-label">{t(STATS[s.kind])}</div>
+            <div className="cr-stat-value">{s.average_secs === null ? "—" : duration(s.average_secs)}</div>
+            <div className="cr-stat-caption">{t("Average time")}</div>
+            <div className="cr-stat-note">
+              {joined([
+                s.runs === 1 ? t("{count} run", { count: 1 }) : t("{count} runs", { count: s.runs }),
+                s.successful === 0
+                  ? t("No successful runs yet")
+                  : s.successful === 1
+                    ? t("{count} successful run", { count: 1 })
+                    : t("{count} successful runs", { count: s.successful }),
+                s.cost_usd > 0 && t("{cost} total", { cost: cost(s.cost_usd) }),
+              ])}
             </div>
+          </div>
+        ))}
+      </div>
+      <Section title={t("Job history")} aside={clear}>
+        <ul className="cr-list">
+          {data.jobs.map((j) => (
+            <JobRow key={j.id} job={j} />
           ))}
-        </div>
-      </div>
-      <div className="cr-main">
-        <Section title={t("Job history")} aside={clear}>
-          <ul className="cr-list">
-            {data.jobs.map((j) => (
-              <JobRow key={j.id} job={j} />
-            ))}
-          </ul>
-        </Section>
-      </div>
-    </div>
+        </ul>
+      </Section>
+    </>
   );
 }

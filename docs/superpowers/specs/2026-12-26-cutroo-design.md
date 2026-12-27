@@ -65,8 +65,9 @@ Accounts, hosting, a Mac app, chat, direct publishing to platforms, new video fe
 
 - Same five tabs: Discover, Library, Showcase, Videos, Jobs. Same filters, dialogs, log panel,
   live progress, rights confirmation and two-step deletes.
-- The look is an iOS-style app of its own, light and dark: grouped lists, a floating tab bar, and
-  a "Now cutting" capsule that shows the running job on every tab as a filmstrip.
+- The look is an iOS-style app of its own, light and dark: a sidebar with colored icons that
+  becomes a bottom tab bar on a phone, the running job shown there on every tab, and an open video
+  lit by the colors of its cover. It follows the system, or the Appearance choice in Settings.
 - English, Chinese, Japanese and French, reusing the existing translations.
 - Settings: video layout, AI tool, Slack, language, and whether the needed skills are installed.
 - Job updates poll every 2 seconds while the page is visible, without reloading the page.

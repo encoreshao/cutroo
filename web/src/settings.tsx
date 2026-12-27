@@ -3,6 +3,7 @@ import type { Settings } from "./api";
 import { useAct, useData } from "./hooks";
 import { type Lang, LANGS, useMessage, useT } from "./i18n";
 import { LAYOUTS } from "./layouts";
+import { savedTheme, saveTheme, THEMES, type Theme } from "./theme";
 import { Dialog, Icon, IconButton, Muted, Pill } from "./ui";
 
 const CLI_NAMES: Record<string, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
@@ -57,12 +58,14 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
   const [hook, setHook] = useState("");
   const [slackOff, setSlackOff] = useState(false);
   const [newLang, setNewLang] = useState(lang);
+  const [theme, setTheme] = useState(savedTheme);
   const save = async () => {
     const slack = hook.trim() ? { slack_webhook: hook } : slackOff ? { slack_webhook: "" } : {};
     // An older skill has one layout: do not replace the choice made for a newer one.
     const pick = data.layouts_supported ? { layout } : {};
     if (await act("POST", "settings", { cli, ...pick, ...slack })) {
       onLang(newLang);
+      saveTheme(theme);
       onClose();
     }
   };
@@ -138,6 +141,15 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
               <span className="cr-switch-track" aria-hidden="true" />
             </label>
           )}
+        </Field>
+        <Field label={t("Appearance")} htmlFor="set-theme" row>
+          <select id="set-theme" className="cr-select" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            {Object.entries(THEMES).map(([key, name]) => (
+              <option key={key} value={key}>
+                {t(name)}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label={t("Language")} htmlFor="set-lang" row>
           <select id="set-lang" className="cr-select" value={newLang} onChange={(e) => setNewLang(e.target.value as Lang)}>

@@ -88,27 +88,37 @@ function Page({ tab, slug, onSettings }: { tab: Tab; slug: string | null; onSett
     document.title = `${t(TABS[tab])} · Cutroo`;
   });
   return (
-    <div className="wrap cr">
-      <header className="cr-top">
-        <h1>{t(TABS[tab])}</h1>
-        <IconButton icon="tune" label={t("Settings")} onClick={onSettings} />
-      </header>
-      {tab === "discover" && <Load path="discover" View={DiscoverTab} slug={slug} />}
-      {tab === "library" && <Load path="library" View={LibraryTab} slug={slug} />}
-      {tab === "showcase" && <Load path="showcase" View={ShowcaseTab} slug={slug} />}
-      {tab === "videos" && <Load path="videos" View={VideosTab} slug={slug} />}
-      {tab === "jobs" && <Load path="jobs" View={JobsTab} slug={slug} />}
-      <div className="cr-dock">
-        <NowCutting />
-        <nav className="cr-tabbar" aria-label={t("Page sections")}>
+    <div className="cr-app">
+      <div className="cr-sidebar">
+        <div className="cr-brand">
+          <img src="/favicon.svg" alt="" /> Cutroo
+        </div>
+        <nav className="cr-nav" aria-label={t("Page sections")}>
           {Object.entries(TABS).map(([key, label]) => (
-            <Go key={key} to={`/${key}`} className="cr-tab" current={key === tab}>
-              <Icon name={TAB_ICONS[key as Tab]} />
-              <span>{t(label)}</span>
+            <Go key={key} to={`/${key}`} className="cr-navitem" current={key === tab}>
+              <span className={`cr-navicon is-${key}`}>
+                <Icon name={TAB_ICONS[key as Tab]} />
+              </span>
+              <span className="cr-navlabel">{t(label)}</span>
             </Go>
           ))}
         </nav>
+        <NowCutting />
+        <button type="button" className="cr-navitem cr-settings" onClick={onSettings}>
+          <span className="cr-navicon">
+            <Icon name="tune" />
+          </span>
+          <span className="cr-navlabel">{t("Settings")}</span>
+        </button>
       </div>
+      <main className="cr">
+        <h1>{t(TABS[tab])}</h1>
+        {tab === "discover" && <Load path="discover" View={DiscoverTab} slug={slug} />}
+        {tab === "library" && <Load path="library" View={LibraryTab} slug={slug} />}
+        {tab === "showcase" && <Load path="showcase" View={ShowcaseTab} slug={slug} />}
+        {tab === "videos" && <Load path="videos" View={VideosTab} slug={slug} />}
+        {tab === "jobs" && <Load path="jobs" View={JobsTab} slug={slug} />}
+      </main>
     </div>
   );
 }
