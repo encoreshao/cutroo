@@ -1,71 +1,58 @@
 :root {
   color-scheme: light dark;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", sans-serif;
-  --radius-lg: 14px;
-  --card: var(--surface-container-low);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --shadow-2: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --primary: #0A84FF;
-  --on-primary: #FFFFFF;
-  --primary-container: #1B3A5E;
-  --on-primary-container: #64B1FF;
-  --surface-dim: #1C1C1E;
-  --surface: #242426;
-  --surface-container-lowest: #141416;
-  --surface-container-low: #2C2C2E;
-  --surface-container: #323234;
-  --surface-container-high: #3A3A3C;
-  --surface-container-highest: #48484A;
-  --on-surface: #F5F5F7;
-  --on-surface-variant: #AEAEB2;
-  --outline: #636366;
-  --outline-variant: #3A3A3C;
-  --success: #8CE6A1;
-  --on-success: #0B3A1B;
-  --success-container: #1F6B35;
-  --on-success-container: #D6F5DF;
-  --warning: #FFB454;
-  --on-warning: #4A2A00;
-  --warning-container: #7A4A0A;
-  --on-warning-container: #FFE6C2;
-  --error: #FF8A84;
-  --on-error: #4F0F0B;
-  --error-container: #8C2A24;
-  --on-error-container: #FFD9D6;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --radius: 22px;
+  --inset: 1.1rem;
+
+  /* Grease-pencil yellow. It fills; --mark-ink is the same hue where it has to be read as text. */
+  --mark: #ffd60a;
+  --on-mark: #000;
+  --mark-ink: #755700;
+  --mark-tint: rgba(255, 204, 0, 0.24);
+
+  --bg: #f2f2f7;
+  --card: #fff;
+  --raised: #fff;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.22);
+  --ink: #000;
+  --ink-2: #636368;
+  --line: rgba(60, 60, 67, 0.16);
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --float: 0 10px 34px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  --ok: #1c7a35;
+  --ok-tint: rgba(52, 199, 89, 0.18);
+  --warn: #8a4b00;
+  --warn-tint: rgba(255, 149, 0, 0.18);
+  --bad: #c0231b;
+  --bad-tint: rgba(255, 59, 48, 0.13);
+  --switch: #34c759;
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --card: var(--surface-container-lowest);
-    --primary: #007AFF;
-    --on-primary: #FFFFFF;
-    --primary-container: #D6E8FF;
-    --on-primary-container: #002B66;
-    --surface-dim: #FFFFFF;
-    --surface: #F5F5F7;
-    --surface-container-lowest: #FFFFFF;
-    --surface-container-low: #F2F2F7;
-    --surface-container: #EBEBF0;
-    --surface-container-high: #E5E5EA;
-    --surface-container-highest: #D8D8DE;
-    --on-surface: #1D1D1F;
-    --on-surface-variant: #6E6E73;
-    --outline: #8E8E93;
-    --outline-variant: #D1D1D6;
-    --success: #1F6B35;
-    --on-success: #D6F5DF;
-    --success-container: #D6F5DF;
-    --on-success-container: #1F6B35;
-    --warning: #7A4A0A;
-    --on-warning: #FFE6C2;
-    --warning-container: #FFE6C2;
-    --on-warning-container: #7A4A0A;
-    --error: #8C2A24;
-    --on-error: #FFD9D6;
-    --error-container: #FFD9D6;
-    --on-error-container: #8C2A24;
-    --shadow-1: 0 1px 2px rgba(0,0,0,.08), 0 0 0 .5px rgba(0,0,0,.06);
-    --shadow-2: 0 8px 28px rgba(0,0,0,.14), 0 0 0 .5px rgba(0,0,0,.08);
+    --mark-ink: #ffd60a;
+    --mark-tint: rgba(255, 214, 10, 0.18);
+    --bg: #000;
+    --card: #1c1c1e;
+    --raised: #2c2c2e;
+    --fill: rgba(118, 118, 128, 0.26);
+    --fill-strong: rgba(118, 118, 128, 0.42);
+    --ink: #fff;
+    --ink-2: #a1a1a8;
+    --line: rgba(84, 84, 88, 0.6);
+    --glass: rgba(44, 44, 46, 0.84);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --float: 0 10px 34px rgba(0, 0, 0, 0.6);
+    --ok: #4cd964;
+    --warn: #ffb340;
+    --bad: #ff7a72;
+    --bad-tint: rgba(255, 69, 58, 0.2);
+    --switch: #30d158;
   }
 }
 
@@ -73,38 +60,34 @@
 
 body {
   margin: 0;
-  background: var(--surface-dim);
-  color: var(--on-surface-variant);
-  font: 15px/1.5 var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.45 var(--font);
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
-@media (prefers-color-scheme: light) { body { background: var(--surface); } }
 
-h1, h2, h3 { color: var(--on-surface); margin: 0; }
-h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.022em; }
-a { color: var(--primary); text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 2.125rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.026em; }
+h2 { font-size: 1.375rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; }
+h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 600; letter-spacing: -0.014em; }
+a { color: var(--mark-ink); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
-.icon { width: 1em; height: 1em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+button, input, select { font: inherit; letter-spacing: inherit; }
+.icon { width: 1em; height: 1em; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.wrap { max-width: 1240px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-.brand { display: flex; align-items: center; gap: 0.8rem; }
-.brand img { width: 44px; height: 44px; }
-.brand p { margin: 0; font-size: 0.95rem; }
+:is(a, button, input, select, summary, [tabindex]):focus-visible,
+label:has(> input:focus-visible) { outline: 3px solid var(--mark-ink); outline-offset: 2px; }
+label > input:is([type="checkbox"], [type="radio"]):focus-visible { outline: 0; }
 
-/* What the last action did; floats so nothing below it moves. */
-.toast { position: fixed; inset: auto auto 1.5rem 50%; margin: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; width: max-content; max-width: min(640px, calc(100vw - 2rem)); padding: 0.6rem 0.6rem 0.6rem 1rem; border: 0; border-radius: 14px; font-size: 0.875rem; box-shadow: var(--shadow-2); }
-.toast.is-ok { background: var(--success-container); color: var(--on-success-container); }
-.toast.is-error { background: var(--error-container); color: var(--on-error-container); }
-.toast button { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: inherit; cursor: pointer; }
-.notice { margin: 0; padding: 0.7rem 1rem; border-radius: 12px; font-size: 0.875rem; overflow-wrap: anywhere; background: var(--error-container); color: var(--on-error-container); }
+/* What the last action did; drops from the top like a notification, clear of the tab bar. */
+.toast { position: fixed; inset: calc(env(safe-area-inset-top) + 0.75rem) auto auto 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.7rem; width: max-content; max-width: min(560px, calc(100vw - 1.5rem)); margin: 0; padding: 0.7rem 0.7rem 0.7rem 1.1rem; border: 0.5px solid var(--glass-edge); border-radius: 24px; background: var(--raised); color: var(--ink); font-size: 0.9375rem; font-weight: 500; box-shadow: var(--float); overflow-wrap: anywhere; }
+.toast::before { content: ""; flex: 0 0 auto; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--switch); }
+.toast.is-error::before { background: var(--bad); }
+.notice { padding: 0.8rem 1.1rem; border-radius: 16px; font-size: 0.9375rem; overflow-wrap: anywhere; background: var(--bad-tint); color: var(--bad); }
 
-/* Settings: plain rows below the layout cards. */
-.set-stack p { margin: 0; }
-.set-skills .cr-muted { flex: 1 0 100%; }
-.set-stack { display: flex; flex-direction: column; gap: 1.5rem; }
-.set-input { width: 100%; height: 2.25rem; padding: 0 0.85rem; border: 0; border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface); font: inherit; font-size: 0.875rem; }
-.set-input:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 55%, transparent); }
-.set-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-.set-skills li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.75rem; color: var(--on-surface); font-size: 0.875rem; }
-.set-skills code { flex: 1 0 100%; padding: 0.5rem 0.7rem; border-radius: 8px; font: 0.75rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--surface-container-high); color: var(--on-surface); overflow-wrap: anywhere; user-select: all; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in 420ms var(--spring); }
+}
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -120%); } }

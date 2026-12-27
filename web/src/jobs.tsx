@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Job, type JobKind, type Jobs, jobPath } from "./api";
 import { cost, duration, joined, when } from "./format";
-import { useAct, useShell } from "./hooks";
+import { useAct, useData, useShell } from "./hooks";
 import { msg, useT } from "./i18n";
 import { ConfirmButton, Empty, Icon, Muted, Pill, Section, StopButton, type Tone } from "./ui";
 
@@ -126,6 +126,34 @@ export function JobRow({ job }: { job: Job }) {
         {!running && <ConfirmButton icon="delete" label={t("Delete")} onConfirm={() => act("DELETE", jobPath(job.id))} />}
       </div>
     </li>
+  );
+}
+
+/** The running job above the tab bar, on every tab: a filmstrip with one frame per stage. */
+export function NowCutting() {
+  const t = useT();
+  const { openLog, go } = useShell();
+  const { data } = useData<Jobs>("jobs", (d) => d.jobs.some((j) => j.state === "running"));
+  const running = data?.jobs.filter((j) => j.state === "running") ?? [];
+  const job = running[0];
+  if (!job) return null;
+  const { stage, total, percent, label } = job.progress ?? { stage: 0, total: 9, percent: 0, label: msg("Getting started") };
+  return (
+    <aside aria-label={t("Now cutting")}>
+      <button type="button" className="cr-now" onClick={() => (running.length > 1 ? go("/jobs") : openLog(job.id))}>
+        <span className="cr-now-text">
+          <strong>{job.title || (job.kind === "scout" ? t(KIND.scout) : job.key)}</strong>
+          <span>{t(label)}</span>
+        </span>
+        <span className="cr-now-pct">{percent}%</span>
+        {running.length > 1 && <span className="cr-now-more">+{running.length - 1}</span>}
+        <span className="cr-film" aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={i + 1 < stage ? "is-cut" : i + 1 === stage ? "is-cutting" : undefined} />
+          ))}
+        </span>
+      </button>
+    </aside>
   );
 }
 

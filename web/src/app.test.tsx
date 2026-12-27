@@ -66,6 +66,7 @@ const button = (name: string | RegExp) => screen.findByRole("button", { name });
 
 it("generates from a link only once the rights are confirmed", async () => {
   open("/discover");
+  await userEvent.click(await button("A link"));
   const section = (await screen.findByRole("heading", { name: "Generate from a link" })).closest("section")!;
   const go = within(section).getByRole("button", { name: "Generate" });
   await userEvent.type(within(section).getByLabelText("Video link"), "https://youtu.be/abc");
@@ -98,6 +99,25 @@ it("keeps what is typed while a running job refreshes the page", async () => {
   await act(() => vi.advanceTimersByTimeAsync(2500));
   await screen.findByText(/^Stage 3 of 8/);
   expect(screen.getByLabelText("Topic")).toHaveProperty("value", "focus");
+});
+
+it("shows the running job on every tab and opens its log", async () => {
+  answers.jobs = { jobs: [DONE, RUNNING], total: 2, stats: [] };
+  answers[`jobs/${RUNNING.id}/log`] = { running: false, text: "x", blocks: [{ kind: "lines", text: "cutting away" }] };
+  open("/library");
+  const now = await screen.findByRole("complementary", { name: "Now cutting" });
+  expect(now.querySelectorAll(".is-cut")).toHaveLength(1);
+  expect(now.querySelectorAll(".cr-film > span")).toHaveLength(8);
+  await userEvent.click(within(now).getByRole("button", { name: /A talk.*Transcribe.*20%/ }));
+  await screen.findByText("cutting away");
+});
+
+it("counts several running jobs and opens the list", async () => {
+  answers.jobs = { jobs: [RUNNING, { ...RUNNING, id: "b", kind: "scout", progress: null }], total: 2, stats: [] };
+  open("/library");
+  const now = await screen.findByRole("complementary", { name: "Now cutting" });
+  await userEvent.click(within(now).getByRole("button", { name: /\+1/ }));
+  expect(location.pathname).toBe("/jobs");
 });
 
 it("says when the server is gone, keeps the page, and recovers", async () => {

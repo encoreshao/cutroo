@@ -65,7 +65,8 @@ Accounts, hosting, a Mac app, chat, direct publishing to platforms, new video fe
 
 - Same five tabs: Discover, Library, Showcase, Videos, Jobs. Same filters, dialogs, log panel,
   live progress, rights confirmation and two-step deletes.
-- The look follows LoopX's current Creator page, light and dark.
+- The look is an iOS-style app of its own, light and dark: grouped lists, a floating tab bar, and
+  a "Now cutting" capsule that shows the running job on every tab as a filmstrip.
 - English, Chinese, Japanese and French, reusing the existing translations.
 - Settings: video layout, AI tool, Slack, language, and whether the needed skills are installed.
 - Job updates poll every 2 seconds while the page is visible, without reloading the page.

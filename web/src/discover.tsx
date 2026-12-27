@@ -142,7 +142,6 @@ function FindVideos({ latest }: { latest: Discover["latest"] }) {
   const topic = latest?.topic?.trim() || t("Topic-free discovery");
   return (
     <Section title={t("Find videos")}>
-      <div className="cr-surface">
         <Muted>
           {t("Runs the video-scout skill in the background. Leave the topic empty to let it pick worthwhile videos.")}
         </Muted>
@@ -173,7 +172,6 @@ function FindVideos({ latest }: { latest: Discover["latest"] }) {
             <span className="cr-meta">{when(latest.at)}</span>
           </div>
         )}
-      </div>
     </Section>
   );
 }
@@ -187,7 +185,6 @@ function FromLink({ layout }: { layout: string }) {
   const [rights, setRights] = useState(false);
   return (
     <Section title={t("Generate from a link")}>
-      <div className="cr-surface">
         <Muted>
           {t("Works with YouTube, TED, X, Vimeo and most other public video pages. Playback and tracking parameters are removed for you.")}
         </Muted>
@@ -231,7 +228,6 @@ function FromLink({ layout }: { layout: string }) {
             </button>
           </div>
         </form>
-      </div>
     </Section>
   );
 }
@@ -239,10 +235,36 @@ function FromLink({ layout }: { layout: string }) {
 export function DiscoverTab({ data }: { data: Discover }) {
   const t = useT();
   const { run } = data;
+  const [fromLink, setFromLink] = useState(false);
+  const sources = run?.sources ?? [];
+  // The best result gets a card of its own until it has a video.
+  const lead = sources[0] && !sources[0].generated_slug ? 1 : 0;
+  const list = (part: Source[], className: string) =>
+    part.length > 0 && (
+      <ol className={className}>
+        {part.map((s) => (
+          <SourceItem key={`${run?.id} ${s.rank} ${s.url}`} s={s} />
+        ))}
+      </ol>
+    );
   return (
     <>
-      <FindVideos latest={data.latest} />
-      <FromLink layout={data.layout} />
+      <div className="cr-surface cr-composer">
+        <div className="cr-segmented" role="group" aria-label={t("Start from")}>
+          <button type="button" className="cr-segment" aria-pressed={!fromLink} onClick={() => setFromLink(false)}>
+            {t("A topic")}
+          </button>
+          <button type="button" className="cr-segment" aria-pressed={fromLink} onClick={() => setFromLink(true)}>
+            {t("A link")}
+          </button>
+        </div>
+        <div hidden={fromLink}>
+          <FindVideos latest={data.latest} />
+        </div>
+        <div hidden={!fromLink}>
+          <FromLink layout={data.layout} />
+        </div>
+      </div>
       <RunningJobs title={t("Running jobs")} jobs={data.running} />
       <Errors errors={data.errors} />
       {run ? (
@@ -250,15 +272,9 @@ export function DiscoverTab({ data }: { data: Discover }) {
           title={run.query ? t("Search: {query}", { query: run.query }) : t("Topic-free discovery")}
           aside={<span className="cr-meta">{joined([when(run.generated_at), run.mode])}</span>}
         >
-          {run.sources.length ? (
-            <ol className="cr-list">
-              {run.sources.map((s) => (
-                <SourceItem key={`${run.id} ${s.rank} ${s.url}`} s={s} />
-              ))}
-            </ol>
-          ) : (
-            <Empty>{t("This run found no videos.")}</Empty>
-          )}
+          {!sources.length && <Empty>{t("This run found no videos.")}</Empty>}
+          {list(sources.slice(0, lead), "cr-list cr-lead")}
+          {list(sources.slice(lead), "cr-list")}
           <p className="cr-muted">
             <Go to="/library">{t("All discovered videos ({count})", { count: data.library_count })}</Go>
           </p>

@@ -4,7 +4,7 @@ import { day } from "./format";
 import { useAct } from "./hooks";
 import { msg, useT } from "./i18n";
 import { SourceTitle, sourceMeta } from "./discover";
-import { Empty, Errors, Go, Icon, Pill, Section, StopButton } from "./ui";
+import { Empty, Errors, Go, Icon, Pill, StopButton } from "./ui";
 
 /** Rows shown at once; search and filters narrow the rest. */
 const SHOWN = 200;
@@ -90,9 +90,7 @@ export function LibraryTab({ data }: { data: Library }) {
   if (!data.entries.length) {
     return (
       <>
-        <Section title={t("Library")}>
-          <Empty>{t("Nothing discovered yet. Find videos on the Discover tab and every result is kept here.")}</Empty>
-        </Section>
+        <Empty>{t("Nothing discovered yet. Find videos on the Discover tab and every result is kept here.")}</Empty>
         <Errors errors={data.errors} />
       </>
     );
@@ -108,7 +106,7 @@ export function LibraryTab({ data }: { data: Library }) {
   );
   return (
     <>
-      <div className="cr-surface">
+      <div className="cr-filterbar">
         <div className="cr-filters">
           <label className="cr-search-field">
             <Icon name="search" />
@@ -129,7 +127,7 @@ export function LibraryTab({ data }: { data: Library }) {
               <button
                 key={value}
                 type="button"
-                className={`cr-segment ${f.status === value ? "is-active" : ""}`}
+                className="cr-segment"
                 aria-pressed={f.status === value}
                 onClick={() => setF({ ...f, status: value as Filter["status"] })}
               >

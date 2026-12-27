@@ -7,8 +7,8 @@ import { Dialog, Icon, IconButton, Muted, Pill } from "./ui";
 
 const CLI_NAMES: Record<string, string> = { claude: "Claude Code", codex: "Codex", cursor: "Cursor" };
 
-const Field = ({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) => (
-  <div className="cr-field">
+const Field = ({ label, htmlFor, row, children }: { label: string; htmlFor?: string; row?: boolean; children: ReactNode }) => (
+  <div className={`cr-field ${row ? "is-row" : ""}`}>
     {htmlFor ? (
       <label className="cr-label" htmlFor={htmlFor}>
         {label}
@@ -104,7 +104,7 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
             })}
           </div>
         </Field>
-        <Field label={t("AI tool")} htmlFor="set-cli">
+        <Field label={t("AI tool")} htmlFor="set-cli" row>
           <select id="set-cli" className="cr-select" value={cli} onChange={(e) => setCli(e.target.value)}>
             {data.clis.map((c) => (
               <option key={c} value={c}>
@@ -139,7 +139,7 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
             </label>
           )}
         </Field>
-        <Field label={t("Language")} htmlFor="set-lang">
+        <Field label={t("Language")} htmlFor="set-lang" row>
           <select id="set-lang" className="cr-select" value={newLang} onChange={(e) => setNewLang(e.target.value as Lang)}>
             {Object.entries(LANGS).map(([key, name]) => (
               <option key={key} value={key}>

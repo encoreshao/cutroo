@@ -5,7 +5,7 @@ import { useAct, useShell } from "./hooks";
 import { msg, useT } from "./i18n";
 import { LogButton, RunningJobs } from "./jobs";
 import {
-  ConfirmButton, CopyButton, Dialog, Empty, Errors, Icon, IconButton, Muted, Pill, PLATFORMS, Section, StopButton, type Tone,
+  ConfirmButton, CopyButton, Dialog, Empty, Errors, Icon, IconButton, Muted, Pill, PLATFORMS, StopButton, type Tone,
 } from "./ui";
 
 const STATUS: Record<Video["status"], [Tone, string]> = {
@@ -96,9 +96,9 @@ function Poster({ v }: { v: Video }) {
           )}
           <span className="cr-poster-status">
             <Status v={v} />
+            <span className="cr-poster-title">{v.title}</span>
           </span>
         </span>
-        <span className="cr-poster-title">{v.title}</span>
       </button>
       <div className="cr-poster-tools">
         <IconButton
@@ -132,9 +132,9 @@ function Missing({ v }: { v: MissingVideo }) {
           </span>
           <span className="cr-poster-status">
             {v.published ? <Pill tone="ok">{t("Published")}</Pill> : <Pill tone="neutral">{t("Files removed")}</Pill>}
+            <span className="cr-poster-title">{v.title}</span>
           </span>
         </span>
-        <span className="cr-poster-title">{v.title}</span>
       </div>
       <div className="cr-poster-tools">
         <ConfirmButton icon="delete" small label={t("Remove record")} onConfirm={() => act("DELETE", videoPath(v.slug))} />
@@ -388,7 +388,8 @@ export function VideosTab({ data, slug }: { data: Videos; slug: string | null })
     <>
       <RunningJobs title={t("Generating")} jobs={data.running} />
       <Errors errors={data.errors} />
-      <Section title={t("Videos")} aside={any && search}>
+      <section className="cr-section" aria-label={t("Videos")}>
+        {any && search}
         {!any && (
           <Empty>
             {t("No videos yet. Generate one from a source under Discover; finished videos in {path} show up here.", { path: data.root })}
@@ -403,7 +404,7 @@ export function VideosTab({ data, slug }: { data: Videos; slug: string | null })
             <Missing key={v.slug} v={v} />
           ))}
         </ul>
-      </Section>
+      </section>
       {current && <VideoDialog key={current.slug} v={current} onClose={() => go("/videos")} />}
     </>
   );

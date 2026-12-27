@@ -3,7 +3,8 @@ import type { Job, Message } from "./api";
 import { DiscoverTab } from "./discover";
 import { ShellContext, useData } from "./hooks";
 import { initialLang, type Lang, LangContext, msg, saveLang, useMessage, useT } from "./i18n";
-import { JobsTab } from "./jobs";
+import type { IconName } from "./icons";
+import { JobsTab, NowCutting } from "./jobs";
 import { LibraryTab } from "./library";
 import { LogSheet } from "./log";
 import { SettingsSheet } from "./settings";
@@ -19,6 +20,13 @@ const TABS = {
   jobs: msg("Jobs"),
 };
 type Tab = keyof typeof TABS;
+const TAB_ICONS: Record<Tab, IconName> = {
+  discover: "compass",
+  library: "library",
+  showcase: "monitor_play",
+  videos: "film",
+  jobs: "activity",
+};
 
 /** `/videos/<slug>` opens that video; an unknown address is Discover. */
 export function parsePath(path: string): { tab: Tab; slug: string | null } {
@@ -81,30 +89,26 @@ function Page({ tab, slug, onSettings }: { tab: Tab; slug: string | null; onSett
   });
   return (
     <div className="wrap cr">
-      <header className="brand">
-        <img src="/favicon.svg" alt="" />
-        <div>
-          <h1>Cutroo</h1>
-          <p>{t("Find source videos, generate short videos from them, review them and copy their publish info.")}</p>
-        </div>
+      <header className="cr-top">
+        <h1>{t(TABS[tab])}</h1>
+        <IconButton icon="tune" label={t("Settings")} onClick={onSettings} />
       </header>
-      <div className="cr-bar">
-        <nav className="cr-segmented" aria-label={t("Page sections")}>
-          {Object.entries(TABS).map(([key, label]) => (
-            <Go key={key} to={`/${key}`} className={`cr-segment ${key === tab ? "is-active" : ""}`} current={key === tab}>
-              {t(label)}
-            </Go>
-          ))}
-        </nav>
-        <button type="button" className="cr-btn cr-btn-plain" onClick={onSettings}>
-          <Icon name="tune" /> {t("Settings")}
-        </button>
-      </div>
       {tab === "discover" && <Load path="discover" View={DiscoverTab} slug={slug} />}
       {tab === "library" && <Load path="library" View={LibraryTab} slug={slug} />}
       {tab === "showcase" && <Load path="showcase" View={ShowcaseTab} slug={slug} />}
       {tab === "videos" && <Load path="videos" View={VideosTab} slug={slug} />}
       {tab === "jobs" && <Load path="jobs" View={JobsTab} slug={slug} />}
+      <div className="cr-dock">
+        <NowCutting />
+        <nav className="cr-tabbar" aria-label={t("Page sections")}>
+          {Object.entries(TABS).map(([key, label]) => (
+            <Go key={key} to={`/${key}`} className="cr-tab" current={key === tab}>
+              <Icon name={TAB_ICONS[key as Tab]} />
+              <span>{t(label)}</span>
+            </Go>
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }
