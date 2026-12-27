@@ -2,6 +2,7 @@
 //!
 //! Both skills install in more than one way, so nothing else in the Creator names a
 //! fixed folder for their code:
+//! - a Codex plugin: a versioned folder under `~/.codex/plugins/cache/`;
 //! - a Claude Code plugin: a versioned folder under `<config>/plugins/cache/`, named by
 //!   that profile's `plugins/installed_plugins.json` and replaced on every update;
 //! - by hand: a clone, with links (or the clone itself) under `<config>/skills/`.
@@ -81,6 +82,33 @@ fn plugin_root(config_dir: &Path, plugin: &str) -> Option<PathBuf> {
         .find(|path| path.is_dir())
 }
 
+/// The newest copy of the plugin `plugin` that Codex installed; it deletes the copy when
+/// the plugin is removed.
+fn codex_plugin_root(user_home: &Path, plugin: &str) -> Option<PathBuf> {
+    let own = crate::support::codex::codex_home();
+    let homes = [
+        Some(own).filter(|h| h.starts_with(user_home)),
+        Some(user_home.join(".codex")),
+    ];
+    homes.into_iter().flatten().find_map(|home| {
+        std::fs::read_dir(home.join("plugins/cache").join(plugin).join(plugin))
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.join("skills").is_dir())
+            .max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+    })
+}
+
+/// Every plugin copy of `plugin`, Claude Code's first.
+fn plugin_roots(user_home: &Path, plugin: &str) -> Vec<PathBuf> {
+    config_dirs(user_home)
+        .iter()
+        .filter_map(|config| plugin_root(config, plugin))
+        .chain(codex_plugin_root(user_home, plugin))
+        .collect()
+}
+
 /// The installed inspire-video repository: the clone in the data folder when it holds
 /// the skills (a script install, or a working copy), a plugin copy otherwise.
 pub fn engine(user_home: &Path) -> Option<Engine> {
@@ -93,9 +121,8 @@ pub fn engine(user_home: &Path) -> Option<Engine> {
     if clone.has_skill("inspire-video") {
         return Some(clone);
     }
-    config_dirs(user_home)
-        .iter()
-        .filter_map(|config| plugin_root(config, "inspire-video"))
+    plugin_roots(user_home, "inspire-video")
+        .into_iter()
         .map(|root| Engine {
             root,
             data: data.clone(),
@@ -113,14 +140,83 @@ pub fn scout_skill(user_home: &Path) -> Option<PathBuf> {
             let by_hand = config.join(nested);
             [
                 // A link to the skill folder, or a copy of it.
-                Some(by_hand.clone()),
+                by_hand.clone(),
                 // A clone of the whole repository, which keeps the skill in `skills/`.
-                Some(by_hand.join(nested)),
-                plugin_root(config, "video-scout").map(|root| root.join(nested)),
+                by_hand.join(nested),
             ]
         })
-        .flatten()
+        .chain(
+            plugin_roots(user_home, "video-scout")
+                .into_iter()
+                .map(|root| root.join(nested)),
+        )
         .find(|dir| dir.join("SKILL.md").is_file())
+}
+
+/// The CLIs that can install the skills, both with the same plugin repositories.
+pub const INSTALLERS: [&str; 2] = ["claude", "codex"];
+
+/// The repositories with a skill that is not installed.
+fn missing_repos(user_home: &Path) -> Vec<&'static str> {
+    let engine = engine(user_home);
+    let has = |name: &str| engine.as_ref().is_some_and(|e| e.has_skill(name));
+    let mut missing = Vec::new();
+    if scout_skill(user_home).is_none() {
+        missing.push("video-scout");
+    }
+    if !has("inspire-video") || !has("inspire-showcase") {
+        missing.push("inspire-video");
+    }
+    missing
+}
+
+/// Install the missing skills as plugins of `cli`, with its own command line.
+pub fn install(user_home: &Path, cli: &str) -> Result<(), String> {
+    let program = crate::support::cli::installed_program(cli)
+        .ok_or_else(|| format!("{cli} is not installed"))?;
+    install_with(user_home, cli, &|args| run(&program, args))
+}
+
+fn install_with(
+    user_home: &Path,
+    cli: &str,
+    run: &dyn Fn(&[&str]) -> Result<(), String>,
+) -> Result<(), String> {
+    let verb = if cli == "codex" { "add" } else { "install" };
+    for repo in missing_repos(user_home) {
+        run(&[
+            "plugin",
+            "marketplace",
+            "add",
+            &format!("encoreshao/{repo}"),
+        ])?;
+        run(&["plugin", verb, &format!("{repo}@{repo}")])?;
+    }
+    match missing_repos(user_home)[..] {
+        [] => Ok(()),
+        [repo, ..] => Err(format!(
+            "{repo} was installed, but an older copy without the skill is still in use"
+        )),
+    }
+}
+
+fn run(program: &Path, args: &[&str]) -> Result<(), String> {
+    let out = std::process::Command::new(program)
+        .args(args)
+        .env("PATH", crate::support::cli::search_path())
+        // Git gives up instead of asking for a password or waiting on a dead connection.
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
+        .env("GIT_HTTP_LOW_SPEED_TIME", "60")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let text = [out.stdout, out.stderr].map(|b| String::from_utf8_lossy(&b).trim().to_string());
+    let last = text.iter().rev().find_map(|t| t.lines().last());
+    Err(last.map_or_else(|| out.status.to_string(), |l| l.chars().take(300).collect()))
 }
 
 #[cfg(test)]
@@ -249,13 +345,77 @@ mod tests {
         assert_eq!(scout_skill(home.path()), Some(clone));
     }
 
+    fn install_codex_plugin(home: &Path, plugin: &str, skills: &[&str]) -> PathBuf {
+        let root = home.join(format!(".codex/plugins/cache/{plugin}/{plugin}/1.0.0"));
+        for skill in skills {
+            write(&root.join(Engine::skill_file(skill)), "x");
+        }
+        root
+    }
+
+    #[test]
+    fn plugins_installed_in_codex_are_found_after_claudes() {
+        let home = tempfile::tempdir().unwrap();
+        let scout = install_codex_plugin(home.path(), "video-scout", &["video-scout"]);
+        let root = install_codex_plugin(home.path(), "inspire-video", &["inspire-video"]);
+        assert_eq!(
+            scout_skill(home.path()),
+            Some(scout.join("skills/video-scout"))
+        );
+        let e = engine(home.path()).unwrap();
+        assert_eq!((e.root, e.plugin), (root, true));
+        let claude = install_plugin(
+            &home.path().join(".claude"),
+            "inspire-video",
+            &["inspire-video"],
+        );
+        assert_eq!(engine(home.path()).unwrap().root, claude);
+    }
+
+    #[test]
+    fn install_adds_only_what_is_missing_and_checks_that_it_arrived() {
+        let home = tempfile::tempdir().unwrap();
+        install_codex_plugin(home.path(), "video-scout", &["video-scout"]);
+        let calls = std::cell::RefCell::new(Vec::new());
+        let nothing_arrives = |args: &[&str]| {
+            calls.borrow_mut().push(args.join(" "));
+            Ok(())
+        };
+        assert!(install_with(home.path(), "claude", &nothing_arrives).is_err());
+        assert_eq!(
+            calls.take(),
+            [
+                "plugin marketplace add encoreshao/inspire-video",
+                "plugin install inspire-video@inspire-video"
+            ]
+        );
+        let refused = |_: &[&str]| Err("offline".to_string());
+        assert_eq!(
+            install_with(home.path(), "codex", &refused),
+            Err("offline".to_string())
+        );
+        let arrives = |args: &[&str]| {
+            if args[1] == "add" {
+                install_codex_plugin(
+                    home.path(),
+                    "inspire-video",
+                    &["inspire-video", "inspire-showcase"],
+                );
+            }
+            Ok(())
+        };
+        assert_eq!(install_with(home.path(), "codex", &arrives), Ok(()));
+        // All there: nothing runs.
+        assert_eq!(install_with(home.path(), "claude", &refused), Ok(()));
+    }
+
     #[test]
     fn the_jobs_own_profile_is_searched_first_but_only_inside_this_home() {
         let home = Path::new("/Users/u");
         let dirs = |env: &str| config_dirs_from(home, Some(std::ffi::OsStr::new(env)));
         assert_eq!(
-            dirs("/Users/u/.claude-loopx"),
-            [home.join(".claude-loopx"), home.join(".claude")]
+            dirs("/Users/u/.claude-work"),
+            [home.join(".claude-work"), home.join(".claude")]
         );
         assert_eq!(dirs("/Users/u/.claude"), [home.join(".claude")]);
         assert_eq!(dirs("/Users/other/.claude"), [home.join(".claude")]);

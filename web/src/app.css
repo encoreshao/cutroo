@@ -319,8 +319,6 @@ dialog { --bg: light-dark(#f2f2f7, #1e1e21); --card: light-dark(#fff, #2c2c30); 
 .set-skills { list-style: none; margin: 0; padding: 0 var(--inset); }
 .set-skills li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; padding: 0.85rem 0; }
 .set-skills li + li { border-top: 0.5px solid var(--line); }
-.set-skills .cr-muted { flex: 1 0 100%; }
-.set-skills code { flex: 1 0 100%; padding: 0.65rem 0.85rem; border-radius: 12px; font: 0.75rem/1.5 var(--mono); background: var(--fill); overflow-wrap: anywhere; user-select: all; }
 .cr-layouts { border-radius: var(--radius); background: var(--card); overflow: hidden; }
 .cr-layout { position: relative; display: flex; align-items: center; gap: 1rem; padding: 0.75rem var(--inset); cursor: pointer; }
 .cr-layout:focus-within:has(input:focus-visible) { outline-offset: -3px; border-radius: var(--radius); }

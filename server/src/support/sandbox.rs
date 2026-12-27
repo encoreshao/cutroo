@@ -1,6 +1,6 @@
 //! A macOS sandbox (`sandbox-exec`) around Codex, which runs with every tool call approved.
 //! Inside it a job may write only to its work folders, temp folders and the tools' own
-//! state, and may not read credential files, Cutroo's or LoopX's data. Paths reach the
+//! state, and may not read credential files or Cutroo's own data. Paths reach the
 //! profile as `-D` parameters, so no path is ever spliced into its text.
 
 use std::path::{Path, PathBuf};
@@ -96,7 +96,7 @@ const JOB_SECRET_PATHS: &[&str] = &[
     "Library/Cookies",
 ];
 
-/// Where Cutroo and LoopX listen: both act as the user.
+/// Local apps that act as the user: Cutroo, and another agent app some Macs run.
 const LOCAL_PORTS: [u16; 2] = [crate::DEFAULT_PORT, 8420];
 
 /// The programs a job may not start, by the end of their path.
@@ -144,7 +144,7 @@ fn public_ssh_files(home: &Path) -> Vec<PathBuf> {
 
 impl Fence {
     /// The fence for a run whose work folders are `roots`: those, `shared`
-    /// (temp folders, LoopX's home and outputs) and the CLIs' state under
+    /// (temp folders) and the CLIs' state under
     /// `home` are writable; [`SECRET_PATHS`] under `home` are closed.
     pub fn for_run(roots: &[PathBuf], home: &Path, shared: &[PathBuf]) -> Self {
         let mut writable: Vec<PathBuf> = roots.to_vec();
@@ -160,8 +160,8 @@ impl Fence {
     }
 
     /// The fence for a job Claude would hold to a tool list: only `roots`, the
-    /// temp folders and the tools' own state are writable, and Cutroo's and LoopX's homes
-    /// (`apps`) are closed but for `roots` and the Node shims.
+    /// temp folders and the tools' own state are writable, and the homes of
+    /// `apps` are closed but for `roots` and the Node shims.
     pub fn for_job(roots: &[PathBuf], home: &Path, apps: &[PathBuf], temp: &[PathBuf]) -> Self {
         let mut fence = Self::for_run(roots, home, temp);
         let mut keep: Vec<PathBuf> = roots.iter().map(|p| real(p)).collect();
@@ -406,26 +406,26 @@ mod tests {
     }
 
     #[test]
-    fn a_job_works_in_its_folders_but_cannot_read_loopx_or_reach_credentials() {
+    fn a_job_works_in_its_folders_but_cannot_read_an_apps_home_or_reach_credentials() {
         let b = sandbox();
-        let lx = b.home.join(".loopx");
-        let wt = lx.join("worktrees/a");
+        let app = b.home.join(".app");
+        let wt = app.join("worktrees/a");
         for p in ["worktrees/a", "worktrees/b", "outputs/node-shims", "memory"] {
-            std::fs::create_dir_all(lx.join(p)).unwrap();
-            std::fs::write(lx.join(p).join("f"), "text").unwrap();
+            std::fs::create_dir_all(app.join(p)).unwrap();
+            std::fs::write(app.join(p).join("f"), "text").unwrap();
         }
-        std::fs::write(lx.join("projects.json"), "{}").unwrap();
+        std::fs::write(app.join("projects.json"), "{}").unwrap();
         let job = Scene {
             fence: Fence::for_job(
                 std::slice::from_ref(&wt),
                 &b.home,
-                std::slice::from_ref(&lx),
+                std::slice::from_ref(&app),
                 &[],
             ),
             ..b
         };
         let can = |script: String| sh(&job, &script).0;
-        let read = |p: &str| can(format!("cat '{}'", lx.join(p).display()));
+        let read = |p: &str| can(format!("cat '{}'", app.join(p).display()));
         assert!(read("worktrees/a/f") && read("outputs/node-shims/f"));
         for closed in ["projects.json", "memory/f", "worktrees/b/f"] {
             assert!(!read(closed), "{closed}");
@@ -434,7 +434,7 @@ mod tests {
             "cd '{0}' && echo x > new && pwd",
             wt.display()
         )));
-        assert!(!can(format!("echo x > '{}/new'", lx.display())));
+        assert!(!can(format!("echo x > '{}/new'", app.display())));
         assert!(!can(format!(
             "cat '{}/.ssh/known_hosts'",
             job.home.display()

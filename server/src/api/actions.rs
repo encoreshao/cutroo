@@ -5,7 +5,7 @@ use super::{blocking, done, not_found, Answer, Config, Msg, Refusal};
 use crate::creator::jobs::{self, JobKind};
 use crate::creator::videos::{self, VideoProject};
 use crate::creator::{
-    default_platforms, layouts, normalize_source_url, parse_platforms, spawn, state,
+    default_platforms, layouts, normalize_source_url, parse_platforms, skills, spawn, state,
     valid_source_url, VideoOptions, PLATFORMS,
 };
 use axum::extract::{Path as Url, State};
@@ -385,6 +385,36 @@ pub async fn settings(State(cfg): State<Arc<Config>>, Json(b): Json<SaveSettings
                 .map_err(detail(failed))?;
         }
         done(Msg::new("Settings saved"))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub struct InstallSkills {
+    cli: String,
+}
+
+/// Answers when the install is over, which takes about as long as the download.
+pub async fn install_skills(
+    State(cfg): State<Arc<Config>>,
+    Json(b): Json<InstallSkills>,
+) -> Answer {
+    static INSTALLING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    blocking(cfg, move |cfg| {
+        if !skills::INSTALLERS.contains(&b.cli.as_str()) {
+            return Err(refuse("Skills can be installed in Claude Code or Codex"));
+        }
+        actions_allowed(cfg)?;
+        let _guard = match INSTALLING.try_lock() {
+            Err(std::sync::TryLockError::WouldBlock) => {
+                return Err(refuse("The skills are already being installed"))
+            }
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Ok(g) => g,
+        };
+        skills::install(&cfg.user_home, &b.cli)
+            .map_err(detail("Could not install the skills: {detail}"))?;
+        done(Msg::new("Skills installed"))
     })
     .await
 }

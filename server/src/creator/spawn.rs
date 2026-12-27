@@ -139,7 +139,7 @@ pub struct Fence<'a> {
     pub exe: &'a str,
 }
 
-/// Denied to every Creator job (a deny wins over any allow): the cutroo and loopx helpers by
+/// Denied to every Creator job (a deny wins over any allow): the app helpers by
 /// name and by path (GitLab, Slack, mail, dashboard), network clients and forge
 /// CLIs, git, AppleScript and the Keychain, the files holding connector tokens and
 /// app state, and any write to Claude's own config, skills or hooks. Absolute
@@ -418,7 +418,13 @@ pub fn scout_argv(
     skill_dir: &Path,
 ) -> Result<Vec<String>, String> {
     if cli == "codex" {
-        return Ok(codex_argv(prompt, &[f.cwd.to_path_buf()], &[], true));
+        // Codex can write in its own home, where its plugins are.
+        return Ok(codex_argv(
+            prompt,
+            &[f.cwd.to_path_buf()],
+            &[skill_dir.to_path_buf()],
+            true,
+        ));
     }
     require_claude(cli)?;
     let c = f.cwd.display();
@@ -777,15 +783,13 @@ fn launch_video(
     }
 }
 
-/// How to install either skill, for a job that found none.
-const INSTALL_HINT: &str = "install it in Claude Code with `/plugin marketplace add \
-    encoreshao/{repo}` and then `/plugin install {repo}@{repo}` (see Settings)";
+/// For a job that found no skill.
+const INSTALL_HINT: &str = "open Settings and install it under Skills";
 
 /// The installed engine, when it carries the skill a `kind` job runs.
 fn installed_engine(user_home: &Path, kind: JobKind) -> Result<Engine, String> {
-    let hint = INSTALL_HINT.replace("{repo}", "inspire-video");
     let engine = skills::engine(user_home)
-        .ok_or_else(|| format!("the inspire-video skill is not installed: {hint}"))?;
+        .ok_or_else(|| format!("the inspire-video skill is not installed: {INSTALL_HINT}"))?;
     if kind == JobKind::Showcase && !engine.has_skill("inspire-showcase") {
         return Err(format!(
             "the inspire-showcase skill is not installed ({} has no {}): update inspire-video",
@@ -811,12 +815,8 @@ fn start_scout_with(
             "the search request must be at most {MAX_QUERY_CHARS} characters"
         ));
     }
-    let skill = skills::scout_skill(env.user_home).ok_or_else(|| {
-        format!(
-            "the video-scout skill is not installed: {}",
-            INSTALL_HINT.replace("{repo}", "video-scout")
-        )
-    })?;
+    let skill = skills::scout_skill(env.user_home)
+        .ok_or_else(|| format!("the video-scout skill is not installed: {INSTALL_HINT}"))?;
     let cwd = scout_dir(env.user_home);
     let prompt = jobs::scout_prompt(&skill, query);
     let fence = Fence {
@@ -919,7 +919,7 @@ mod tests {
     }
 
     /// What both jobs share: no MCP, prompts for anything not allowed, no bare tool
-    /// that reaches outside the job, and the credential/loopx denies.
+    /// that reaches outside the job, and the credential denies.
     fn assert_fenced(argv: &[String], skill_dir: &str, tools: &str, budget: &str) {
         // A step-by-step stream for the Job log panel, not one text block at the end.
         assert_eq!(flag(argv, "--output-format"), "stream-json");
@@ -1179,6 +1179,8 @@ mod tests {
                 assert!(argv.contains(&want.to_string()), "{want}: {argv:?}");
             }
         }
+        #[cfg(target_os = "macos")]
+        assert!(scout.iter().any(|a| a.contains(SCOUT_SKILL)), "{scout:?}");
         assert!(scout.last().unwrap().contains("`apply_patch`"));
         assert!(video.last().unwrap().contains("--no-sandbox"));
     }
@@ -1845,7 +1847,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(
-            e.contains("video-scout") && e.contains("/plugin install video-scout@video-scout"),
+            e.contains("video-scout") && e.contains("open Settings"),
             "{e}"
         );
         assert!(calls.borrow().is_empty());

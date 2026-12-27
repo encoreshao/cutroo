@@ -448,3 +448,18 @@ async fn a_jobs_log_status_and_deletion() {
     );
     assert_eq!(fx.get("/api/jobs").await.json()["total"], 0);
 }
+
+#[tokio::test]
+async fn skills_are_installed_only_by_a_known_cli_on_a_server_that_may_act() {
+    let fx = Fx::new();
+    let install = |cli: &'static str| fx.post("/api/skills/install", json!({ "cli": cli }));
+    assert_eq!(
+        install("cursor").await.error(),
+        "Skills can be installed in Claude Code or Codex"
+    );
+    assert_eq!(
+        install("codex").await.error(),
+        "This server does not start agent jobs"
+    );
+    assert!(fx.get("/api/settings").await.json()["installers"].is_array());
+}

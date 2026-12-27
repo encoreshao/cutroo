@@ -1,4 +1,4 @@
-.PHONY: start dev setup server test check import
+.PHONY: start dev setup server test check
 
 # Another port: make start PORT=8000
 PORT ?= 7788
@@ -35,6 +35,3 @@ check: setup ## Format, lints, types, tests and build
 	cd server && cargo fmt --check && cargo clippy --all-targets -- -D warnings
 	cd web && npm run build
 	$(MAKE) test
-
-import: ## Copy LoopX's Creator history into ~/.cutroo (LoopX's files are only read)
-	cd server && cargo run -- import

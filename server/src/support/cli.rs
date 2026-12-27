@@ -1,6 +1,7 @@
 //! The AI CLIs a job can run on.
 
-use super::path::find_on_path;
+use super::path::{find_on_path, with_installer_dirs};
+use std::path::PathBuf;
 
 /// The CLIs Settings offers. Cursor runs video jobs only.
 pub const CLIS: [&str; 3] = ["claude", "codex", "cursor"];
@@ -27,6 +28,18 @@ pub fn resolved_program(cli: &str) -> String {
         .find(|n| find_on_path(n, &path).is_some())
         .or(names.first())
         .map_or_else(|| cli.to_string(), |n| n.to_string())
+}
+
+/// The server's `PATH` and the folders installers use.
+pub fn search_path() -> String {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    with_installer_dirs(&std::env::var("PATH").unwrap_or_default(), home.as_deref())
+}
+
+/// Where `cli` is installed on this Mac.
+pub fn installed_program(cli: &str) -> Option<PathBuf> {
+    let path = search_path();
+    candidates(cli).iter().find_map(|n| find_on_path(n, &path))
 }
 
 pub fn model_args(model: &str) -> [String; 2] {

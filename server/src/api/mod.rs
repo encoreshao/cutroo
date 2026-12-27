@@ -153,6 +153,7 @@ pub fn router(config: Config) -> Router {
         .route("/jobs/:id/stop", post(actions::stop_job))
         .route("/jobs/:id/retry", post(actions::retry_job))
         .route("/settings", get(views::settings).post(actions::settings))
+        .route("/skills/install", post(actions::install_skills))
         .route("/scout", post(actions::scout))
         .route("/generate", post(actions::generate))
         .route("/pick-folder", post(actions::pick_folder))

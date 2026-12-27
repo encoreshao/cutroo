@@ -49,6 +49,34 @@ export function SettingsSheet(props: Props) {
   );
 }
 
+function InstallSkills({ installers }: { installers: string[] }) {
+  const t = useT();
+  const { act, busy } = useAct();
+  if (!installers.length) return <Muted>{t("Install Claude Code or Codex first, then open Settings again.")}</Muted>;
+  return (
+    <>
+      <div className="cr-actions">
+        {installers.map((cli) => (
+          <button
+            key={cli}
+            type="button"
+            className="cr-btn cr-btn-soft"
+            disabled={busy}
+            onClick={() => act("POST", "skills/install", { cli })}
+          >
+            {t("Install in {name}", { name: CLI_NAMES[cli] ?? cli })}
+          </button>
+        ))}
+      </div>
+      <Muted>
+        <span role="status">
+          {busy ? t("Installing the skills. This can take a minute.") : t("Either one is enough: every AI tool can use them.")}
+        </span>
+      </Muted>
+    </>
+  );
+}
+
 /** One form, one Save. The fields start from what was saved when the sheet opened. */
 function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
   const t = useT();
@@ -166,19 +194,10 @@ function Form({ data, lang, onLang, onClose }: Props & { data: Settings }) {
               <li key={s.name}>
                 {s.name}
                 {s.installed ? <Pill tone="ok">{t("Installed")}</Pill> : <Pill tone="warn">{t("Not installed")}</Pill>}
-                {!s.installed && (
-                  <>
-                    <Muted>{t("Run these in Claude Code:")}</Muted>
-                    <code>
-                      /plugin marketplace add encoreshao/{s.repo}
-                      <br />
-                      /plugin install {s.repo}@{s.repo}
-                    </code>
-                  </>
-                )}
               </li>
             ))}
           </ul>
+          {data.skills.some((s) => !s.installed) && <InstallSkills installers={data.installers} />}
         </Field>
       </div>
       <footer className="cr-settings-foot">

@@ -40,7 +40,7 @@ beforeEach(() => {
     jobs: { jobs: [], total: 0, stats: [] },
     settings: {
       cli: "claude", clis: ["claude", "codex", "cursor"], slack: false, layout: "classic", layouts: ["classic", "cinema"],
-      layouts_supported: true, skills: [{ name: "video-scout", repo: "video-scout", installed: false }],
+      layouts_supported: true, installers: ["claude", "codex"], skills: [{ name: "video-scout", repo: "video-scout", installed: false }],
     },
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
@@ -181,6 +181,14 @@ it("narrows the videos to those that wait for a review", async () => {
   await button("Open Road trip");
   await userEvent.click(await button("Published"));
   expect(screen.queryByRole("button", { name: "Open Road trip" })).toBeNull();
+});
+
+it("installs the missing skills with one click", async () => {
+  open("/jobs");
+  await userEvent.click(await button("Settings"));
+  await button("Install in Claude Code");
+  await userEvent.click(await button("Install in Codex"));
+  await waitFor(() => expect(sent[0]).toMatchObject({ path: "skills/install", body: { cli: "codex" } }));
 });
 
 it("saves settings and switches the language", async () => {

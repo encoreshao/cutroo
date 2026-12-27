@@ -135,6 +135,7 @@ export interface Settings {
   layout: string;
   layouts: string[];
   layouts_supported: boolean;
+  installers: string[];
   skills: { name: string; repo: string; installed: boolean }[];
 }
 

@@ -53,24 +53,9 @@ ready for you to review.
 - [Node](https://nodejs.org) 22 or newer
 - Rust through [rustup](https://rustup.rs), which installs the pinned version by itself
 - The command-line tool of Claude Code, Codex or Cursor, signed in
-- Claude Code to install the skills in the next step
+- Claude Code or Codex to install the skills in step 3
 
-### 2. Install the skills
-
-The skills do the searching and the video making. Run these in Claude Code:
-
-```text
-/plugin marketplace add encoreshao/video-scout
-/plugin install video-scout@video-scout
-/plugin marketplace add encoreshao/inspire-video
-/plugin install inspire-video@inspire-video
-```
-
-[video-scout](https://github.com/encoreshao/video-scout) finds talks.
-[inspire-video](https://github.com/encoreshao/inspire-video) makes the videos, and includes
-`inspire-showcase` for the Showcase tab. Their READMEs list what each skill itself needs.
-
-### 3. Start Cutroo
+### 2. Start Cutroo
 
 ```bash
 git clone https://github.com/encoreshao/cutroo.git
@@ -81,12 +66,39 @@ cd cutroo
 The page opens at <http://127.0.0.1:7788>. The first start takes longer, because it installs
 packages and builds the server. Press Ctrl-C to stop.
 
+### 3. Install the skills
+
+The skills do the searching and the video making. Open **Settings**, and under **Skills** press
+**Install in Claude Code** or **Install in Codex**. Either one is enough: every AI tool can use them.
+
+- [video-scout](https://github.com/encoreshao/video-scout) finds talks.
+- [inspire-video](https://github.com/encoreshao/inspire-video) makes the videos, and includes
+  `inspire-showcase` for the Showcase tab. The first job also installs its Python and Node packages.
+
+<details>
+<summary>Install them from a terminal instead</summary>
+
+```bash
+# Claude Code
+claude plugin marketplace add encoreshao/video-scout
+claude plugin install video-scout@video-scout
+claude plugin marketplace add encoreshao/inspire-video
+claude plugin install inspire-video@inspire-video
+
+# Codex
+codex plugin marketplace add encoreshao/video-scout
+codex plugin add video-scout@video-scout
+codex plugin marketplace add encoreshao/inspire-video
+codex plugin add inspire-video@inspire-video
+```
+
+</details>
+
 ### 4. Make your first video
 
-1. Open **Settings** and check that every skill says *Installed*.
-2. In **Discover**, paste a video link, or enter a topic and pick a result.
-3. Confirm that you own the video or have permission to reuse it, then press **Generate**.
-4. When the job is done, open the video under **Videos**, approve it, and copy its publish text.
+1. In **Discover**, paste a video link, or enter a topic and pick a result.
+2. Confirm that you own the video or have permission to reuse it, then press **Generate**.
+3. When the job is done, open the video under **Videos**, approve it, and copy its publish text.
 
 ## How it works
 
@@ -132,7 +144,7 @@ and light or dark.
 | Problem | What to do |
 | --- | --- |
 | "Port 7788 is in use" | Cutroo may already be running. Open <http://127.0.0.1:7788>, or pick another port. |
-| A skill says *Not installed* | Run the commands from [step 2](#2-install-the-skills), then open Settings again. |
+| A skill says *Not installed* | Press **Install** under it, as in [step 3](#3-install-the-skills). |
 | A job failed | Open **Jobs** and press **View log**. **Retry** starts it again. |
 
 ## Development
@@ -141,7 +153,6 @@ and light or dark.
 ./start.sh --dev   # live reload of the page, at http://localhost:5173
 make check         # format, lints, types, tests and build
 make test          # only the tests
-make import        # copy your Creator history from LoopX, once
 ```
 
 ```text
@@ -149,7 +160,7 @@ server/              Rust server
   src/api/           the HTTP API
   src/creator/       jobs, agent launching, skills, videos and publish text
   src/support/       files, processes, the Codex sandbox, Slack
-  tests/             API and import tests
+  tests/             API tests
 web/                 the page: React, TypeScript, Vite
   src/locales/       translations
 start.sh             starts both

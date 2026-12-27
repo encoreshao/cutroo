@@ -1,8 +1,8 @@
-//! `cutroo serve` and `cutroo import`.
+//! `cutroo serve`.
 
 use cutroo::creator::{jobs, notify};
 use cutroo::support::slack;
-use cutroo::{api, import, settings, DEFAULT_PORT};
+use cutroo::{api, settings, DEFAULT_PORT};
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -10,7 +10,6 @@ use std::time::Duration;
 
 const USAGE: &str = "Usage:
   cutroo [serve] [--port N] [--web-dir DIR] [--dev-origin URL] [--no-actions]
-  cutroo import [--from DIR]     copy LoopX's Creator history (default ~/.loopx)
 
 Data lives in ~/.cutroo; set CUTROO_HOME to use another folder.";
 
@@ -29,7 +28,6 @@ fn main() -> ExitCode {
     }
     let result = match command.as_str() {
         "serve" => serve(args),
-        "import" => run_import(args),
         other => Err(format!("unknown command: {other}\n\n{USAGE}")),
     };
     match result {
@@ -39,35 +37,6 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-fn run_import(args: Vec<String>) -> Result<(), String> {
-    let mut from = settings::user_home().join(".loopx");
-    let mut args = args.into_iter();
-    while let Some(a) = args.next() {
-        match a.as_str() {
-            "--from" => from = args.next().ok_or("--from needs a folder")?.into(),
-            _ => return Err(format!("unknown option: {a}\n\n{USAGE}")),
-        }
-    }
-    let to = settings::home_dir();
-    let s = import::run(&from, &to)?;
-    println!(
-        "Copied {} jobs from {} to {}.",
-        s.jobs,
-        from.display(),
-        to.display()
-    );
-    if s.marks {
-        println!("Copied approvals, published marks and the video layout.");
-    }
-    if s.skipped > 0 {
-        println!(
-            "Left out {} jobs that are still running in LoopX.",
-            s.skipped
-        );
-    }
-    Ok(())
 }
 
 fn serve(args: Vec<String>) -> Result<(), String> {

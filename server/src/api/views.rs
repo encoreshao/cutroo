@@ -10,7 +10,7 @@ use crate::creator::{
     default_platforms, layouts, logfmt, skills, spawn, templates, valid_source_url, voices,
     PLATFORMS,
 };
-use crate::support::cli::CLIS;
+use crate::support::cli::{installed_program, CLIS};
 use axum::extract::{Path as Url, State};
 use axum::Json;
 use serde_json::{json, Value};
@@ -451,6 +451,10 @@ pub async fn settings(State(cfg): State<Arc<Config>>) -> Answer {
     blocking(cfg, |cfg| {
         let s = crate::settings::load(&cfg.home);
         let engine = skills::engine(&cfg.user_home);
+        let installers: Vec<&str> = skills::INSTALLERS
+            .into_iter()
+            .filter(|c| installed_program(c).is_some())
+            .collect();
         let has = |name: &str| engine.as_ref().is_some_and(|e| e.has_skill(name));
         Ok(Json(json!({
             "cli": s.cli,
@@ -462,6 +466,7 @@ pub async fn settings(State(cfg): State<Arc<Config>>) -> Answer {
             "layouts_supported": layouts::supported(&cfg.engine_root()),
             "platforms": PLATFORMS.map(|(key, _, _)| key),
             "default_platforms": default_platforms(),
+            "installers": installers,
             "skills": [
                 {"name": "video-scout", "repo": "video-scout", "installed": skills::scout_skill(&cfg.user_home).is_some()},
                 {"name": "inspire-video", "repo": "inspire-video", "installed": has("inspire-video")},

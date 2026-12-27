@@ -190,12 +190,7 @@ fn read_tail(path: &Path, max: u64) -> Option<String> {
 fn exit_status(log: &Path) -> Option<i64> {
     let tail = read_tail(log, EXIT_MARKER_SCAN_BYTES)?;
     let last = tail.lines().rev().find(|l| !l.trim().is_empty())?.trim();
-    // Records imported from LoopX end with its own marker.
-    ["cutroo-exit=", "loopx-exit="]
-        .iter()
-        .find_map(|m| last.strip_prefix(m))?
-        .parse()
-        .ok()
+    last.strip_prefix("cutroo-exit=")?.parse().ok()
 }
 
 /// Settle a `running` record whose process has exited: `done` when the wrapper
@@ -1157,18 +1152,6 @@ mod tests {
         .unwrap();
         if let Some(text) = log {
             std::fs::write(dir.join(format!("{id}.log")), text).unwrap();
-        }
-    }
-
-    #[test]
-    fn a_log_written_by_loopx_settles_like_our_own() {
-        let d = tempfile::tempdir().unwrap();
-        for (id, log, state) in [
-            ("20261105T000001-loopx001", "x\nloopx-exit=0\n", "done"),
-            ("20261105T000002-loopx002", "x\nloopx-exit=1\n", "failed"),
-        ] {
-            dead_record(d.path(), id, Some(log));
-            assert_eq!(get(d.path(), id).unwrap().state, state, "{log}");
         }
     }
 

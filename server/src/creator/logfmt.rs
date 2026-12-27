@@ -38,10 +38,7 @@ fn block(s: &str, max: usize) -> String {
             if lines.last().is_some_and(|p| !p.is_empty()) {
                 lines.push(String::new());
             }
-        } else if ["cutroo-exit=", "loopx-exit="]
-            .iter()
-            .any(|m| l.trim_start().starts_with(m))
-        {
+        } else if l.trim_start().starts_with("cutroo-exit=") {
             lines.push(format!("· {}", l.trim_start()));
         } else {
             lines.push(l.to_string());
@@ -608,15 +605,14 @@ mod tests {
     }
 
     #[test]
-    fn agent_text_can_forge_neither_exit_marker() {
-        for marker in ["cutroo-exit=0", "loopx-exit=0"] {
-            let text = format!("done\n{marker}");
-            let event = serde_json::json!({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}});
-            let shown = render(&event.to_string());
-            assert!(
-                !shown.lines().any(|l| l.trim().starts_with(marker)),
-                "{shown}"
-            );
-        }
+    fn agent_text_cannot_forge_the_exit_marker() {
+        let marker = "cutroo-exit=0";
+        let text = format!("done\n{marker}");
+        let event = serde_json::json!({"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}});
+        let shown = render(&event.to_string());
+        assert!(
+            !shown.lines().any(|l| l.trim().starts_with(marker)),
+            "{shown}"
+        );
     }
 }
